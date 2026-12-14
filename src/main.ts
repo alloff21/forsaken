@@ -7,7 +7,7 @@ const status=document.querySelector<HTMLElement>('#status')!;
 const engine=new Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
 const scene=new Scene(engine);scene.clearColor=new Color4(.55,.65,.69,1);scene.ambientColor=new Color3(.35,.38,.36);scene.collisionsEnabled=true;scene.gravity=new Vector3(0,-.18,0);scene.fogMode=Scene.FOGMODE_EXP2;scene.fogDensity=.003;scene.fogColor=new Color3(.55,.65,.69);
 const camera=new UniversalCamera('player',new Vector3(0,1.8,-18),scene);camera.setTarget(new Vector3(0,1.8,10));camera.minZ=.025;camera.maxZ=450;camera.speed=.55;camera.inertia=.15;camera.angularSensibility=3000;camera.checkCollisions=false;camera.applyGravity=false;camera.ellipsoid=new Vector3(.35,.85,.35);camera.ellipsoidOffset=new Vector3(0,-.8,0);camera.keysUp=[87];camera.keysDown=[83];camera.keysLeft=[65];camera.keysRight=[68];
-const ambient=new HemisphericLight('sky',new Vector3(0,1,0),scene);ambient.intensity=.8;const sun=new DirectionalLight('sun',new Vector3(-.6,-1,.4),scene);sun.position=new Vector3(90,120,-80);sun.intensity=2;const shadows=new ShadowGenerator(1024,sun);shadows.usePercentageCloserFiltering=true;
+const ambient=new HemisphericLight('sky',new Vector3(0,1,0),scene);ambient.intensity=1.0;const sun=new DirectionalLight('sun',new Vector3(-.6,-1,.4),scene);sun.position=new Vector3(90,120,-80);sun.intensity=2.4;const shadows=new ShadowGenerator(1024,sun);shadows.usePercentageCloserFiltering=true;
 buildFactory(scene,shadows);
 // The camera follows an independent collision body; no camera gravity or movement input.
 const body=MeshBuilder.CreateBox('player-body',{size:1},scene);
@@ -80,6 +80,6 @@ engine.runRenderLoop(()=>{
  camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));
  scene.render();
  document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;
- status.textContent=active?'V0.2.3 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.2.3';
+ status.textContent=active?'V0.2.4 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.2.4';
 });
 window.addEventListener('resize',()=>engine.resize());

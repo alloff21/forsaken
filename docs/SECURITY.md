@@ -13,3 +13,6 @@ User confirmed eight V0.2.1 checks. New materials use seven bounded 512x512 in-m
 
 ## V0.2.3
 V0.2.2 user tests: seven confirmed, metal/rust and vegetation unconfirmed. Updated existing bounded texture generation and replaced cone props with opaque batched grass geometry. No new dependencies, permissions, external resources, DOM sinks or network requests. Existing CSP and npm audit gate retained. Manual review only; compile, browser and GPU performance pending. Lockfile and full action pinning remain open.
+
+## V0.2.4
+Manual review: fixed asset allowlist, HTTPS-only exact hosts, no redirects, time/size limits, JPG magic, source MD5 and byte count checks, local SHA-256 manifest. No runtime third-party calls or CSP relaxation. Upstream metadata and bytes are controlled by same provider; hashes are not independent provenance or immutability guarantees. Pin reviewed asset hashes and dependencies before production. Existing audit gate retained. No browser/GPU test yet.

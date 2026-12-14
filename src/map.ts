@@ -1,12 +1,12 @@
-import {Scene, MeshBuilder, StandardMaterial, Color3, Vector3, ShadowGenerator, VertexBuffer, Mesh, Matrix, Quaternion} from '@babylonjs/core';
+import {Scene, MeshBuilder, StandardMaterial, Material, PBRMaterial, Color3, Vector3, ShadowGenerator, VertexBuffer} from '@babylonjs/core';
 import {surface} from './materials';
 export function buildFactory(scene:Scene, shadows:ShadowGenerator){
  const material=(name:string,r:number,g:number,b:number)=>{const m=new StandardMaterial(name,scene);m.diffuseColor=new Color3(r,g,b);m.specularColor=new Color3(.06,.06,.06);return m};
  const brick=surface(scene,'brick',new Color3(.36,.25,.20)), paint=surface(scene,'paint',new Color3(.32,.42,.38)), dark=material('dark metal',.12,.15,.15);
  const concrete=surface(scene,'concrete',new Color3(.43,.44,.41)), steel=surface(scene,'steel',new Color3(.24,.29,.28)), rust=surface(scene,'rust',new Color3(.40,.23,.15)), earth=surface(scene,'earth',new Color3(.29,.34,.25)), asphalt=surface(scene,'asphalt',new Color3(.23,.25,.24));
- function box(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:StandardMaterial,solid=true){const o=MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);// Tile each face in local meters instead of stretching one image over a whole building.
+ function box(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:Material,solid=true){const o=MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);// Tile each face in local meters instead of stretching one image over a whole building.
  const pos=o.getVerticesData(VertexBuffer.PositionKind), normals=o.getVerticesData(VertexBuffer.NormalKind), uv=o.getVerticesData(VertexBuffer.UVKind);
- if(pos&&normals&&uv&&m.diffuseTexture){const scale=m===brick?1.6:3;for(let i=0;i<pos.length/3;i++){const j=i*3,k=i*2;const nx=Math.abs(normals[j]),ny=Math.abs(normals[j+1]);uv[k]=(nx>.5?pos[j+2]:pos[j])/scale;uv[k+1]=(ny>.5?pos[j+2]:pos[j+1])/scale;}o.setVerticesData(VertexBuffer.UVKind,uv);}
+ if(pos&&normals&&uv&&m instanceof PBRMaterial){const scale=m===brick?2:m===paint?1:m===asphalt?30:m===earth?2:3;for(let i=0;i<pos.length/3;i++){const j=i*3,k=i*2;const nx=Math.abs(normals[j]),ny=Math.abs(normals[j+1]);uv[k]=(nx>.5?pos[j+2]:pos[j])/scale;uv[k+1]=(ny>.5?pos[j+2]:pos[j+1])/scale;}o.setVerticesData(VertexBuffer.UVKind,uv);}
  o.position.set(x,y,z);o.material=m;o.checkCollisions=solid;o.receiveShadows=true;if(h>0.5)shadows.addShadowCaster(o);return o;}
  // Ground tiles surround a genuine excavation, with no overlapping top faces.
  box('ground west',-142.5,-.5,0,65,1,350,earth);
@@ -117,41 +117,6 @@ box(name+' side lintel',x+side*w/2,(h+3.5)/2,z,.5,h-3.5,6,steel);for(const offse
   box('yard lamp post',12,3,z,.18,6,.18,steel);
   box('yard lamp head',12.7,5.9,z,1.5,.22,.35,paint,false);
  }
- // Visible grass clumps: opaque tapered blades in a shared mesh, batched into thin instances.
- const grass=material('grass green',.28,.39,.13), dry=material('dry grass',.49,.43,.22);
- grass.backFaceCulling=false;dry.backFaceCulling=false;
- function makeClumps(name:string,mat:StandardMaterial,phase:number){
-  const blades:Mesh[]=[];
-  for(let k=0;k<9;k++){
-   const h=.30+(k%4)*.11,a=k*2.399+phase;
-   const blade=MeshBuilder.CreatePlane(name+' blade',{width:.055+(k%3)*.015,height:h},scene);
-   blade.position.set(Math.cos(a)*.10,h*.47,Math.sin(a)*.10);
-   blade.rotation.set(.20+(k%3)*.13,a,.13*Math.sin(k));blades.push(blade);
-  }
-  const clump=Mesh.MergeMeshes(blades,true,true);
-  if(!clump)return;
-  clump.name=name;clump.material=mat;clump.isPickable=false;clump.checkCollisions=false;
-  const matrices:number[]=[];
-  const put=(x:number,z:number,i:number)=>{
-   const s=.65+(i%7)*.10;
-   const matrix=Matrix.Compose(new Vector3(s,s,s),Quaternion.RotationYawPitchRoll(i*2.399,0,0),new Vector3(x+phase*.28,.025,z+phase*.37));
-   matrices.push(...matrix.toArray());
-  };
-  // Near spawn, along the main road, and around the exterior margins. No building interiors.
-  for(let i=0;i<180;i++){
-   const side=i%2===0?-1:1;
-   const x=side*(8+(i*13%5)*.42),z=-155+(i*17%310);
-   if(Math.abs(z)<9)continue;
-   put(x,z,i+phase);
-  }
-  for(let i=0;i<240;i++){
-   const side=i%2===0?-1:1;
-   put(side*(145+(i*17%22)),-160+(i*37%320),i+phase);
-  }
-  clump.thinInstanceSetBuffer('matrix',new Float32Array(matrices),16,true);
-  clump.thinInstanceRefreshBoundingInfo(true);
- }
- makeClumps('green grass clumps',grass,0);
- makeClumps('dry grass clumps',dry,1);
+ // Placeholder grass blades removed; scanned ground cover is used until licensed vegetation meshes are integrated.
  for(let i=0;i<12;i++)box('crate',-25+(i%4)*3,.8,15+Math.floor(i/4)*4,1.6,1.6,1.6,rust);
 }

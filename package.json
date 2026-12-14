@@ -1,12 +1,13 @@
 {
   "name": "forsaken",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "assets": "node scripts/fetch-assets.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^8.0.0"
