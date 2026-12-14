@@ -36,3 +36,6 @@ Pilot follow-up: preserved existing main history, clipped terrain from hall inte
 
 ## V0.2.10
 Manual source review: fixed local shader and texture references, bounded brick geometry and scatter, bounded 512 reflection target with fixed render list. No new dependencies, permissions, domains or CSP changes. Existing CI audit and asset verification retained. GPU compilation, reflection correctness and performance unverified. Dependency lockfile, independently pinned asset hashes and full penetration testing remain open.
+
+## V0.2.11
+Experimental local SPLAT lab: fixed 32-byte records, 64 MiB cap, finite coordinate/scale checks, local File only, no remote URL input, textContent diagnostics, separate scene and disposal. No new dependencies or CSP permissions. Untrusted binary parser and GPU memory usage remain risks; use trusted files only. No penetration test; CI audit and browser GPU validation pending.

@@ -1,5 +1,6 @@
 import './style.css';
 import {Engine,Scene,UniversalCamera,Vector3,HemisphericLight,DirectionalLight,ShadowGenerator,Color4,Color3,MeshBuilder,Ray,StandardMaterial,DynamicTexture,Texture} from '@babylonjs/core';
+import {createLab} from './lab';
 import {addPuddles} from './puddles';
 import {buildFactory} from './map';
 const canvas=document.querySelector<HTMLCanvasElement>('#world')!;
@@ -29,6 +30,7 @@ camera.setTarget(new Vector3(-16,1.8,20));
 body.ellipsoid=new Vector3(.40,.85,.40);
 body.ellipsoidOffset=Vector3.Zero();
 camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));
+const lab=createLab(engine,canvas,scene);
 let active=false, verticalVelocity=0, grounded=false, jumpBuffer=0, groundGrace=0;
 const keys=new Set<string>();
 const quality=document.querySelector<HTMLSelectElement>('#quality')!;
@@ -86,6 +88,7 @@ function step(dt:number){
  if(body.position.y<-10){body.position.set(0,.85,-18);verticalVelocity=0;grounded=false;groundGrace=0;jumpBuffer=0;}
 }
 engine.runRenderLoop(()=>{
+ if(lab.active){lab.render();return;}
  if(active){
   accumulator+=Math.min(engine.getDeltaTime()/1000,.05);
   while(accumulator>=FIXED_DT){step(FIXED_DT);accumulator-=FIXED_DT;}
@@ -93,6 +96,6 @@ engine.runRenderLoop(()=>{
  camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));
  scene.render();
  document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;
- status.textContent=active?'V0.2.10 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.2.10';
+ status.textContent=active?'V0.2.11 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.2.11';
 });
 window.addEventListener('resize',()=>engine.resize());
