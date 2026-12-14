@@ -1,9 +1,13 @@
-import {Scene, MeshBuilder, StandardMaterial, Color3, Vector3, ShadowGenerator} from '@babylonjs/core';
+import {Scene, MeshBuilder, StandardMaterial, Color3, Vector3, ShadowGenerator, VertexBuffer} from '@babylonjs/core';
+import {surface} from './materials';
 export function buildFactory(scene:Scene, shadows:ShadowGenerator){
  const material=(name:string,r:number,g:number,b:number)=>{const m=new StandardMaterial(name,scene);m.diffuseColor=new Color3(r,g,b);m.specularColor=new Color3(.06,.06,.06);return m};
- const brick=material('brick',.36,.25,.20), paint=material('faded paint',.32,.42,.38), dark=material('dark metal',.12,.15,.15);
- const concrete=material('concrete',.43,.44,.41), steel=material('steel',.24,.29,.28), rust=material('rust',.40,.23,.15), earth=material('earth',.29,.34,.25), asphalt=material('asphalt',.23,.25,.24);
- function box(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:StandardMaterial,solid=true){const o=MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;o.checkCollisions=solid;o.receiveShadows=true;if(h>0.5)shadows.addShadowCaster(o);return o;}
+ const brick=surface(scene,'brick',new Color3(.36,.25,.20)), paint=surface(scene,'paint',new Color3(.32,.42,.38)), dark=material('dark metal',.12,.15,.15);
+ const concrete=surface(scene,'concrete',new Color3(.43,.44,.41)), steel=surface(scene,'steel',new Color3(.24,.29,.28)), rust=surface(scene,'rust',new Color3(.40,.23,.15)), earth=surface(scene,'earth',new Color3(.29,.34,.25)), asphalt=surface(scene,'asphalt',new Color3(.23,.25,.24));
+ function box(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:StandardMaterial,solid=true){const o=MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);// Tile each face in local meters instead of stretching one image over a whole building.
+ const pos=o.getVerticesData(VertexBuffer.PositionKind), normals=o.getVerticesData(VertexBuffer.NormalKind), uv=o.getVerticesData(VertexBuffer.UVKind);
+ if(pos&&normals&&uv&&m.diffuseTexture){const scale=m===brick?1.6:3;for(let i=0;i<pos.length/3;i++){const j=i*3,k=i*2;const nx=Math.abs(normals[j]),ny=Math.abs(normals[j+1]);uv[k]=(nx>.5?pos[j+2]:pos[j])/scale;uv[k+1]=(ny>.5?pos[j+2]:pos[j+1])/scale;}o.setVerticesData(VertexBuffer.UVKind,uv);}
+ o.position.set(x,y,z);o.material=m;o.checkCollisions=solid;o.receiveShadows=true;if(h>0.5)shadows.addShadowCaster(o);return o;}
  // Ground tiles surround a genuine excavation, with no overlapping top faces.
  box('ground west',-142.5,-.5,0,65,1,350,earth);
  box('ground east',52.5,-.5,0,245,1,350,earth);
@@ -113,5 +117,14 @@ box(name+' side lintel',x+side*w/2,(h+3.5)/2,z,.5,h-3.5,6,steel);for(const offse
   box('yard lamp post',12,3,z,.18,6,.18,steel);
   box('yard lamp head',12.7,5.9,z,1.5,.22,.35,paint,false);
  }
+ // Sparse non-colliding vegetation restricted to unused perimeter strips.
+ const grass=material('dry grass',.36,.40,.22);
+ const tuft=MeshBuilder.CreateCylinder('grass tuft',{height:.45,diameterTop:0,diameterBottom:.23,tessellation:5},scene);
+ tuft.material=grass;tuft.isPickable=false;
+ for(let i=0;i<240;i++){
+  const x=(i%2===0?-1:1)*(145+(i*17%22)),z=-160+(i*37%320);
+  const blade=tuft.createInstance('grass-'+i);blade.position.set(x,.22,z);blade.rotation.z=(i%7-3)*.10;blade.scaling.set(1,.65+(i%5)*.20,1);blade.isPickable=false;
+ }
+ tuft.position.set(160,.22,160);
  for(let i=0;i<12;i++)box('crate',-25+(i%4)*3,.8,15+Math.floor(i/4)*4,1.6,1.6,1.6,rust);
 }

@@ -7,3 +7,6 @@ V0.2.0: initial geometry pass, recessed decorative window panels (not openings),
 
 ## V0.2.1
 Reviewed new procedural map changes: bounded loops, static geometry only, no external assets, no new dependencies, no new DOM sinks or network interfaces. Existing CSP and npm audit gate retained. User reported all seven V0.2.0 gameplay checks passed. New geometry requires collision and performance testing. Lockfile and full action pinning remain open.
+
+## V0.2.2
+User confirmed eight V0.2.1 checks. New materials use seven bounded 512x512 in-memory canvas textures; no external assets, URLs, network requests or dependencies. Vegetation uses 240 non-colliding instances. Existing CSP and npm audit gate retained. Manual inspection only; runtime, build and GPU performance pending. Lockfile and full action pinning remain open.
