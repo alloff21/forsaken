@@ -8,3 +8,6 @@ Powered by Poly Haven. CC0: https://polyhaven.com/license
 - earth: https://polyhaven.com/a/sparse_grass
 - asphalt: https://polyhaven.com/a/aerial_asphalt_01
 Build-time import of 1K color, GL normal and ARM maps; same-origin hosting in dist. Run npm run assets before local dev/build. Manifest in deployed assets records SHA-256; upstream hashes are not independently pinned yet. HDR and vegetation models not included.
+
+## V0.2.5
+Structural beams use green_metal_rust, sheets use metal_plate, pipes use rusty_metal_02 with separate tint, rails use metal_plate with separate tint/roughness and UV density. Existing sparse_grass ground photo retained with reduced color saturation and no normal map; independent 3D grass clusters added. No new external source IDs.

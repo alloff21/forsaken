@@ -16,3 +16,6 @@ V0.2.2 user tests: seven confirmed, metal/rust and vegetation unconfirmed. Updat
 
 ## V0.2.4
 Manual review: fixed asset allowlist, HTTPS-only exact hosts, no redirects, time/size limits, JPG magic, source MD5 and byte count checks, local SHA-256 manifest. No runtime third-party calls or CSP relaxation. Upstream metadata and bytes are controlled by same provider; hashes are not independent provenance or immutability guarantees. Pin reviewed asset hashes and dependencies before production. Existing audit gate retained. No browser/GPU test yet.
+
+## V0.2.5
+Reviewed bounded deterministic grass geometry, static facade geometry and material routing. No new dependencies, permissions, external domains or runtime requests. Existing verified asset IDs reused, importer restrictions and audit unchanged. Browser visual and performance checks pending. Independent asset hash pins and dependency lockfile remain open.
