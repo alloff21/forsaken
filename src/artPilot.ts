@@ -1,6 +1,6 @@
-import {Scene,Mesh,MeshBuilder,VertexData,Vector3,Color3,Texture,ShaderMaterial,Effect,Material,ShadowGenerator,Matrix,Quaternion,StandardMaterial} from '@babylonjs/core';
+import {Scene,Mesh,MeshBuilder,VertexData,Vector3,Color3,Texture,DynamicTexture,ShaderMaterial,Effect,Material,ShadowGenerator,Matrix,Quaternion,StandardMaterial} from '@babylonjs/core';
 import {addBrickDebris} from './debris';
-import {smooth,noise} from './terrainField';
+import {smooth,noise,coverage} from './terrainField';
 export function pilotHeight(x:number,z:number){
  if(x<=-31||x>=-9||z<=0||z>=30)return 0;
  // Fade into flat surfaces, preserve road and building floor and entry clearance.
@@ -21,7 +21,7 @@ export function landscapeMaterial(scene:Scene){
  Effect.ShadersStore['pilotGroundFragmentShader']=`
  precision highp float;
  varying vec3 vWorld;varying vec3 vNormal;
- uniform sampler2D soil;uniform sampler2D gravel;uniform sampler2D grass;uniform sampler2D dry;uniform sampler2D soilNormal;uniform sampler2D gravelNormal;uniform sampler2D asphalt;
+ uniform sampler2D soil;uniform sampler2D gravel;uniform sampler2D grass;uniform sampler2D dry;uniform sampler2D soilNormal;uniform sampler2D gravelNormal;uniform sampler2D asphalt;uniform sampler2D cover;
  uniform vec3 eye;
  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.0),f.x),f.y);}
@@ -31,12 +31,12 @@ export function landscapeMaterial(scene:Scene){
   float large=n(p*.075),fine=n(p*.27+19.0);
   float road=min(abs(p.x),abs(p.y))-6.5;
   float edge=smoothstep(-.55,1.65,road+(n(p*1.6)-.5)*.85+(n(p*.35)-.5)*.95);
-  float green=smoothstep(.20,.59,large*.65+fine*.35)*smoothstep(.15,2.4,road);
+  float green=texture2D(cover,clamp((p+175.)/350.,0.,1.)).r;
   float stone=(1.-green)*smoothstep(.39,.75,n(p*.38+43.)+.15*n(p*1.8));
   float dust=(1.-green)*smoothstep(.35,.76,n(p*.31-23.));
   vec3 c=mix(sampleBreak(soil,p*1.10),sampleBreak(dry,p*1.2),dust*.62);
   c=mix(c,sampleBreak(gravel,p*1.65),stone*.80);
-  vec3 grassColor=sampleBreak(grass,p*.95)*mix(vec3(.94,.98,.85),vec3(1.09,1.03,.86),n(p*.085+5.));
+  vec3 grassColor=sampleBreak(grass,p*.95)*mix(vec3(.89,1.04,.78),vec3(1.02,1.10,.88),n(p*.085+5.));
   c=mix(c,grassColor,green);
   c=mix(sampleBreak(asphalt,p*.19),c,edge);
   // Local normal maps add detail independently of the 25cm geometry grid.
@@ -53,11 +53,15 @@ export function landscapeMaterial(scene:Scene){
   float fog=1.0-exp(-.000009*dot(vWorld-eye,vWorld-eye));
   gl_FragColor=vec4(mix(c,vec3(.55,.65,.69),clamp(fog,0.0,1.0)),1.0);
  }`;
- const mat=new ShaderMaterial('pilot nonperiodic terrain',scene,{vertex:'pilotGround',fragment:'pilotGround'},{attributes:['position','normal'],uniforms:['world','worldViewProjection','eye'],samplers:['soil','gravel','grass','dry','soilNormal','gravelNormal','asphalt']});
+ const mat=new ShaderMaterial('pilot nonperiodic terrain',scene,{vertex:'pilotGround',fragment:'pilotGround'},{attributes:['position','normal'],uniforms:['world','worldViewProjection','eye'],samplers:['soil','gravel','grass','dry','soilNormal','gravelNormal','asphalt','cover']});
  for(const [key,file] of [['soil','earth'],['gravel','ground-gravel'],['grass','ground-grass'],['dry','ground-dry'],['asphalt','asphalt']]){
   const t=new Texture(import.meta.env.BASE_URL+'assets/pbr/'+file+'-color.jpg',scene);t.anisotropicFilteringLevel=8;mat.setTexture(key,t);
  }
  for(const [key,file] of [['soilNormal','earth'],['gravelNormal','ground-gravel']]){const t=new Texture(import.meta.env.BASE_URL+'assets/pbr/'+file+'-normal.jpg',scene);t.gammaSpace=false;t.anisotropicFilteringLevel=8;mat.setTexture(key,t);}
+ const mask=new DynamicTexture('shared grass coverage',{width:512,height:512},scene,false,Texture.BILINEAR_SAMPLINGMODE);
+ const ctx=mask.getContext(),im=ctx.getImageData(0,0,512,512);
+ for(let y=0;y<512;y++)for(let x=0;x<512;x++){const i=(y*512+x)*4,v=Math.round(255*coverage((x+.5)/512*350-175,(y+.5)/512*350-175));im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}
+ ctx.putImageData(im,0,0);mask.update(false);mask.wrapU=mask.wrapV=Texture.CLAMP_ADDRESSMODE;mask.gammaSpace=false;mat.setTexture('cover',mask);
  mat.backFaceCulling=false;
  scene.onBeforeRenderObservable.add(()=>{if(scene.activeCamera)mat.setVector3('eye',scene.activeCamera.position);});
  return mat;

@@ -42,3 +42,6 @@ Experimental local SPLAT lab: fixed 32-byte records, 64 MiB cap, finite coordina
 
 ## V0.2.12
 Retired experimental binary importer and UI. Reviewed fixed world-space shader, existing same-origin texture names, bounded deterministic grass tiles (max 25 tiles, 1000 candidates and five blades each), disposal beyond near range, static debris parameters. No new dependencies, permissions, external domains or CSP changes. CI audit retained. Manual change review only; compile, GPU performance and complete security audit pending. Existing lockfile and hash pinning work remains open.
+
+## V0.2.13
+Reviewed changed shaders, fixed procedural texture generation (64x128 grain and 512x512 shared coverage), bounded 6400 candidates per 8m tile, 3 instanced templates, maximum 25 active candidate tiles, one new tile per six frames, no network inputs or new dependencies. Existing CSP, asset verification and CI npm audit retained. GPU load, compile and browser regression not yet verified. Full penetration test and dependency/hash pinning remain open.

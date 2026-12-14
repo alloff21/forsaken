@@ -31,3 +31,6 @@ Individual fired clay fragments use new procedural pore material (not masonry ph
 
 ## V0.2.12
 Shared world-coordinate landscape shader across ground, road and pilot; grass-dominant multi-scale patches, noisy asphalt edge, near-camera opaque blade geometry plus existing glTF plants. No new source assets. Mixed pile radii/heights/counts. Ground collision geometry unchanged; custom shader still approximates lighting rather than full PBR/shadow receiving. Gaussian Splatting lab retired.
+
+## V0.2.13
+User confirmed 9/10 tests; turf density and realism remain below target. Narrow folded curved blades (approx 3–8mm wide) with procedural longitudinal texture and grass-specific lighting; 14 blades per tuft, up to 100 candidate tufts/m², near field 13m tile-center radius. Shared CPU/GPU coverage texture for consistent bare patches; existing imported grass and weed models retained. Not photographic blade textures; GPU and visual validation pending. Roads, puddles, piles and collisions unchanged.
