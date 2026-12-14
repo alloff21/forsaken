@@ -2,7 +2,7 @@ import {Scene, StandardMaterial, DynamicTexture, Color3, Texture} from '@babylon
 type Surface='concrete'|'brick'|'steel'|'rust'|'earth'|'asphalt'|'paint';
 export function surface(scene:Scene,name:Surface,base:Color3){
  const n=512, tex=new DynamicTexture(name+' diffuse',{width:n,height:n},scene,true,Texture.TRILINEAR_SAMPLINGMODE);
- const ctx=tex.getContext(), image=ctx.createImageData(n,n);
+ const ctx=tex.getContext(), image=ctx.getImageData(0,0,n,n);
  let seed=1234567;
  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  const clamp=(v:number)=>Math.max(0,Math.min(255,v));
