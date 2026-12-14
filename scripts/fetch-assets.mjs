@@ -26,10 +26,12 @@ const receipt=[];
 for(const [name,id] of Object.entries(assets)){
  const info=JSON.parse((await get('https://api.polyhaven.com/files/'+id,'api.polyhaven.com',2*1024*1024)).toString('utf8'));
  for(const [kind,key] of [['color','diff'],['normal','nor_gl'],['arm','arm']]){
-  const item=info[key]?.['1k']?.jpg;
-  if(!item||!Number.isInteger(item.size)||item.size<4||item.size>LIMIT||!/^([a-f0-9]{32})$/i.test(item.md5??''))throw Error('Missing/invalid 1K JPG metadata: '+id+'/'+key);
+  const aliases={diff:['diff','Diffuse','diffuse','Color','col'],nor_gl:['nor_gl','Normal (GL)','Normal'],arm:['arm','ARM','AO/Rough/Metal']};
+  const item=aliases[key].map(k=>info[k]?.['1k']?.jpg).find(Boolean);
+  const digest=typeof item?.md5==='string'&&/^[a-f0-9]{1,32}$/i.test(item.md5)?item.md5.toLowerCase().padStart(32,'0'):null;
+  if(!item||!Number.isInteger(item.size)||item.size<4||item.size>LIMIT||!digest)throw Error('Missing/invalid 1K JPG metadata: '+id+'/'+key+'; available keys: '+Object.keys(info).join(',')+'; item fields: '+Object.keys(item??{}).join(','));
   const bytes=await get(item.url,'dl.polyhaven.org',LIMIT);
-  if(bytes.length!==item.size||createHash('md5').update(bytes).digest('hex')!==item.md5.toLowerCase()||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255)throw Error('Asset integrity/type mismatch: '+id+'/'+key);
+  if(bytes.length!==item.size||createHash('md5').update(bytes).digest('hex')!==digest||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255)throw Error('Asset integrity/type mismatch: '+id+'/'+key);
   await writeFile(resolve(root,name+'-'+kind+'.jpg'),bytes);
   receipt.push({name,kind,id,url:item.url,sha256:createHash('sha256').update(bytes).digest('hex'),size:bytes.length});
   console.log('Verified '+name+'/'+kind+' '+bytes.length+' bytes');
