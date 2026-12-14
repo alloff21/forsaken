@@ -6,8 +6,9 @@ export function buildFactory(scene:Scene, shadows:ShadowGenerator){
  box('ground',0,-.5,0,350,1,350,earth);
  box('road',0,.025,0,13,.05,344,asphalt,false);box('cross road',0,.025,0,344,.05,13,asphalt,false);
  function hall(name:string,x:number,z:number,w:number,d:number,h:number){
- box(name+' floor',x,.1,z,w,.2,d,concrete);box(name+' roof',x,h,z,w,.4,d,steel);
- for(const side of [-1,1]){box(name+' side',x+side*w/2,h/2,z,.5,h,d,concrete);for(const offset of [-1,1])box(name+' end',x+offset*(w+6)/4,h/2,z+side*d/2,(w-6)/2,h,.5,concrete);box(name+' lintel',x,h-1,z+side*d/2,6,2,.5,steel);}
+ box(name+' floor',x,-.025,z,w,.05,d,concrete,false);box(name+' roof',x,h,z,w,.4,d,steel);
+ for(const side of [-1,1]){for(const offset of [-1,1])box(name+' side',x+side*w/2,h/2,z+offset*(d+6)/4,.5,h,(d-6)/2,concrete);box(name+' side lintel',x+side*w/2,(h+3.5)/2,z,.5,h-3.5,6,steel);for(const offset of [-1,1])box(name+' end',x+offset*(w+6)/4,h/2,z+side*d/2,(w-6)/2,h,.5,concrete);box(name+' lintel',x,(h+3.5)/2,z+side*d/2,6,h-3.5,.5,steel);}
+ for(const side of [-1,1]){for(const offset of [-1,1]){box(name+' entry marker',x+offset*3.1,1.75,z+side*d/2,.12,3.5,.65,rust,false);box(name+' side entry marker',x+side*w/2,1.75,z+offset*3.1,.65,3.5,.12,rust,false);}}
  for(let t=-d/2+5;t<d/2;t+=10){for(const s of [-1,1])box(name+' column',x+s*(w/2-3),h/2,z+t,.6,h,.6,steel);box(name+' beam',x,h-1,z+t,w,.55,.55,steel);}
  }
  hall('production',-45,45,55,80,12);hall('warehouse',52,48,42,62,9);hall('admin',-48,-48,32,38,7);hall('maintenance',50,-50,38,48,8);
