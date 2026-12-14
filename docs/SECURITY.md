@@ -25,3 +25,6 @@ User confirmed 8/10 V0.2.5 tests; ground stripes and natural vegetation remain o
 
 ## V0.2.7
 User confirmed stripes resolved and 5/8 tests passed. Reviewed bounded 1024 canvas blending, fixed same-origin image paths, bounded vegetation loops and existing asset allowlist. No new dependencies, permissions, external domains or CSP changes. CI audit retained. Browser visual quality/performance and independent asset pinning remain unverified.
+
+## V0.2.8
+Manual source review: new Babylon glTF loader dependency (CI npm audit required); model import restricts sources, sizes, digests, local paths and extension allowlist; no CSP changes or runtime third-party calls. Remaining: independently pin hashes and lock dependencies, validate decoded mesh/texture complexity and test runtime. No penetration test performed.

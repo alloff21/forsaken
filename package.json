@@ -1,6 +1,6 @@
 {
   "name": "forsaken",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,8 @@
     "assets": "node scripts/fetch-assets.mjs"
   },
   "dependencies": {
-    "@babylonjs/core": "^8.0.0"
+    "@babylonjs/core": "^8.0.0",
+    "@babylonjs/loaders": "^8.0.0"
   },
   "devDependencies": {
     "typescript": "^5.8.0",

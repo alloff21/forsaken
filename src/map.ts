@@ -175,6 +175,17 @@ box(name+' side lintel',x+side*w/2,(h+3.5)/2,z,.5,h-3.5,6,steel);for(const offse
   box('yard lamp post',12,3,z,.18,6,.18,steel);
   box('yard lamp head',12.7,5.9,z,1.5,.22,.35,paint,false);
  }
+ // Weathered rubble around building margins; kept away from entrances and roads.
+ let seed=8421;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ for(const [cx,cz,rx,rz] of [[-45,45,27.5,40],[52,48,21,31],[-48,-48,16,19],[50,-50,19,24]]){
+  for(let i=0;i<24;i++){
+   const s=i%2===0?-1:1, z=cz+(rand()-.5)*(rz*2-2);
+   if(Math.abs(z-cz)<5)continue;
+   const x=cx+s*(rx+1+rand()*1.7),size=.10+rand()*.28;
+   const rubble=box('facade rubble',x,size*.28,z,size,size*.55,size*(.7+rand()),i%3===0?brick:concrete,false);
+   rubble.rotation.y=rand()*6.28;rubble.rotation.z=(rand()-.5)*.4;rubble.isPickable=false;
+  }
+ }
  addGrass(scene);
  for(let i=0;i<12;i++)box('crate',-25+(i%4)*3,.8,15+Math.floor(i/4)*4,1.6,1.6,1.6,rust);
 }

@@ -17,3 +17,6 @@ Ground switched to Poly Haven brown_mud_leaves_01 color only (availability verif
 
 ## V0.2.7
 Ground composite uses previously imported brown_mud_leaves_01 and sparse_grass photographic color maps. Bounded 1024 canvas, no ground normal/ARM; existing shadow settings unchanged. Five procedural vegetation variants including broadleaf weeds; not scanned plants.
+
+## V0.2.8
+New CC0 sources: grass_medium_01, weed_plant_02, gravel_ground_01, leafy_grass (Poly Haven). glTF package importer validates metadata, hashes and local paths. Four photo ground inputs. Model rendering and build pending verification. Facade rubble uses existing materials; no photo grime decals yet.

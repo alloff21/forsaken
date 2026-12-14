@@ -8,15 +8,18 @@ function groundAtlas(scene:Scene){
   const image=new Image();image.onload=()=>ok(image);image.onerror=()=>fail(new Error('Ground asset unavailable'));
   image.src=import.meta.env.BASE_URL+'assets/pbr/'+name+'-color.jpg';
  });
- Promise.all([load('earth'),load('ground-grass')]).then(([soil,grass])=>{
+ Promise.all([load('earth'),load('ground-grass'),load('ground-gravel'),load('ground-dry')]).then(([soil,grass,gravel,dry])=>{
   ctx.drawImage(soil,0,0,n,n);const a=ctx.getImageData(0,0,n,n);
   ctx.drawImage(grass,0,0,n,n);const b=ctx.getImageData(0,0,n,n);
+  ctx.drawImage(gravel,0,0,n,n);const g=ctx.getImageData(0,0,n,n);
+  ctx.drawImage(dry,0,0,n,n);const d=ctx.getImageData(0,0,n,n);
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
    const u=x/n*Math.PI*2,v=y/n*Math.PI*2;
    const wave=.5+.24*Math.sin(u*2+Math.cos(v)*2)+.18*Math.cos(v*3+Math.sin(u*2))+.08*Math.sin(u*7-v*5);
    const t=Math.max(0,Math.min(1,(wave-.25)*1.8));const s=t*t*(3-2*t);
    const i=(y*n+x)*4;
-   for(let c=0;c<3;c++)a.data[i+c]=Math.round(a.data[i+c]*(1-s)+b.data[i+c]*s);
+   const rock=Math.max(0,Math.min(.85,.35+.42*Math.cos(u*3+Math.sin(v*2)*2)*Math.sin(v*2-u)));const dust=.23+.17*Math.sin(u*4+v*3);
+   for(let c=0;c<3;c++)a.data[i+c]=Math.round((a.data[i+c]*(1-s)+b.data[i+c]*s)*(1-rock-dust*.1)+g.data[i+c]*rock+d.data[i+c]*dust*.1);
   }
   ctx.putImageData(a,0,0);atlas.update(false);
  }).catch(()=>{ctx.fillStyle='#77705b';ctx.fillRect(0,0,n,n);atlas.update(false);});
