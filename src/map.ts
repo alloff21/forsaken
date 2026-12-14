@@ -1,6 +1,7 @@
 import {Scene, MeshBuilder, StandardMaterial, Color3, Vector3, ShadowGenerator} from '@babylonjs/core';
 export function buildFactory(scene:Scene, shadows:ShadowGenerator){
  const material=(name:string,r:number,g:number,b:number)=>{const m=new StandardMaterial(name,scene);m.diffuseColor=new Color3(r,g,b);m.specularColor=new Color3(.06,.06,.06);return m};
+ const brick=material('brick',.36,.25,.20), paint=material('faded paint',.32,.42,.38), dark=material('dark metal',.12,.15,.15);
  const concrete=material('concrete',.43,.44,.41), steel=material('steel',.24,.29,.28), rust=material('rust',.40,.23,.15), earth=material('earth',.29,.34,.25), asphalt=material('asphalt',.23,.25,.24);
  function box(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:StandardMaterial,solid=true){const o=MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;o.checkCollisions=solid;o.receiveShadows=true;if(h>0.5)shadows.addShadowCaster(o);return o;}
  box('ground',0,-.5,0,350,1,350,earth);
@@ -10,13 +11,68 @@ export function buildFactory(scene:Scene, shadows:ShadowGenerator){
  box(name+' floor',x,-.005,z,w,.05,d,concrete,false);box(name+' roof',x,h,z,w,.4,d,steel);
  for(const side of [-1,1]){for(const offset of [-1,1])box(name+' side',x+side*w/2,h/2,z+offset*(d+6)/4,.5,h,(d-6)/2,concrete);box(name+' side lintel',x+side*w/2,(h+3.5)/2,z,.5,h-3.5,6,steel);for(const offset of [-1,1])box(name+' end',x+offset*(w+6)/4,h/2,z+side*d/2,(w-6)/2,h,.5,concrete);box(name+' lintel',x,(h+3.5)/2,z+side*d/2,6,h-3.5,.5,steel);}
  for(const side of [-1,1]){for(const offset of [-1,1]){box(name+' entry marker',x+offset*3.1,1.75,z+side*d/2,.12,3.5,.65,rust,false);box(name+' side entry marker',x+side*w/2,1.75,z+offset*3.1,.65,3.5,.12,rust,false);}}
+ // Interior wall panels leave the central entrance routes clear.
+ for(const side of [-1,1]){
+  for(let t=-d/2+5;t<d/2-3;t+=8){
+   if(Math.abs(t)<5)continue;
+   box(name+' window recess',x+side*(w/2+.255),h*.68,z+t,.025,2.1,3.8,dark,false);
+   box(name+' sill',x+side*(w/2+.38),h*.68-1.08,z+t,.3,.16,4.1,steel,false);
+   for(const v of [-1,1])box(name+' frame',x+side*(w/2+.28),h*.68,z+t+v*1.9,.05,2.2,.12,steel,false);
+  }
+  for(const off of [-1,1])box(name+' base stripe',x+side*(w/2-.26),.65,z+off*(d+6)/4,.025,.5,(d-6)/2,paint,false);
+ }
  for(let t=-d/2+5;t<d/2;t+=10){for(const s of [-1,1])box(name+' column',x+s*(w/2-3),h/2,z+t,.6,h,.6,steel);box(name+' beam',x,h-1,z+t,w,.55,.55,steel);}
  }
  hall('production',-45,45,55,80,12);hall('warehouse',52,48,42,62,9);hall('admin',-48,-48,32,38,7);hall('maintenance',50,-50,38,48,8);
+ // Accessible mezzanine: a continuous collision ramp, visible stair treads and guardrails.
+ const rampLength=12, rise=3.2, rampAngle=Math.atan2(rise,rampLength);
+ const ramp=box('mezzanine ramp',-62,rise/2-.16,35,3.2,.25,Math.hypot(rampLength,rise),steel);
+ ramp.rotation.x=-rampAngle; ramp.computeWorldMatrix(true);
+ for(let i=0;i<16;i++){
+  const t=(i+.5)/16;
+  box('stair tread',-62,t*rise-.035,29+t*rampLength,3.15,.08,rampLength/16,steel,false);
+ }
+ box('mezzanine deck',-62,3.05,50,5,.3,18,steel);
+ for(const side of [-1,1]){
+  box('mezzanine railing',-62+side*2.4,3.8,50,.12,1.2,18,steel);
+  for(let z=42;z<59;z+=3)box('deck support',-62+side*2.1,1.5,z,.28,3,.28,steel);
+ }
+ // Machinery, benches, shelving and partitions; keep at least 3m main aisles.
+ for(let i=0;i<5;i++){
+  const z=15+i*11;
+  box('machine base',-34,.35,z,4,.7,3,concrete);
+  box('machine body',-34,1.25,z,3.4,1.2,2.6,paint);
+  box('machine panel',-32.27,1.4,z,.08,.65,1.1,dark,false);
+  box('workbench',-52,.9,z,2.5,.18,1.2,steel);
+  for(const s of [-1,1])box('bench leg',-52+s, .4,z,.16,.8,1,steel);
+ }
+ for(let row=0;row<3;row++)for(let i=0;i<3;i++){
+  const x=40+row*10,z=30+i*12;
+  for(const s of [-1,1])box('rack post',x+s*2.1,2,z,.2,4,1.5,steel);
+  for(let y=.4;y<4;y+=1.2)box('rack shelf',x,y,z,4.3,.16,1.5,steel);
+  box('pallet cargo',x, .85,z,2.7,.7,1.2,rust);
+ }
+ for(const off of [-1,1]){
+  box('office partition',-48+off*7,1.6,-53,.22,3.2,8,brick);
+  box('office desk',-48+off*10,.75,-48,2,.15,1,paint);
+  box('office cabinet',-48+off*10,1,-57,1.2,2,.6,steel);
+ }
+ for(let i=0;i<4;i++){
+  const x=43+i*5;
+  const pump=MeshBuilder.CreateCylinder('pump',{height:2.5,diameter:2,tessellation:16},scene);
+  pump.position.set(x,1.25,-60);pump.material=rust;pump.checkCollisions=true;shadows.addShadowCaster(pump);
+  box('pipe',x,3.1,-60,.5,.5,13,steel,false);
+ }
  for(let i=0;i<8;i++){box('container',90,1.3,-80+i*9,12,2.6,3,rust);}
  for(let i=0;i<5;i++){const tank=MeshBuilder.CreateCylinder('tank',{height:9,diameter:8,tessellation:24},scene);tank.position=new Vector3(-100,4.5,-65+i*15);tank.material=steel;tank.checkCollisions=true;shadows.addShadowCaster(tank);}
  for(const s of [-1,1]){box('boundary',s*174,2,0,.4,4,350,concrete);box('boundary',0,2,s*174,350,4,.4,concrete);}
  for(let i=0;i<20;i++){box('rail sleeper',-110+i*10,.15,125,2,.3,5,steel);}
  for(const z of [123.5,126.5])box('rail',-15,.4,z,210,.25,.15,steel);
+ for(let i=0;i<6;i++){
+  const x=-100+i*18;
+  box('wagon chassis',x,.85,125,14,.5,3.2,steel);
+  box('freight wagon',x,2.45,125,13.8,2.7,3.2,rust);
+  for(const off of [-1,1])box('wagon bogie',x+off*4,.45,125,2.2,.6,3,steel);
+ }
  for(let i=0;i<12;i++)box('crate',-25+(i%4)*3,.8,15+Math.floor(i/4)*4,1.6,1.6,1.6,rust);
 }

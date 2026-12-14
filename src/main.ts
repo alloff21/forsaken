@@ -19,7 +19,7 @@ camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));
 let active=false, verticalVelocity=0, grounded=false, jumpBuffer=0, groundGrace=0;
 const keys=new Set<string>();
 const quality=document.querySelector<HTMLSelectElement>('#quality')!;
-function applyQuality(){engine.setHardwareScalingLevel(Number(quality.value));}
+function applyQuality(){const scale=Number(quality.value);engine.setHardwareScalingLevel([1,1.25,1.6].includes(scale)?scale:1.25);}
 quality.addEventListener('change',applyQuality);applyQuality();
 document.querySelector<HTMLButtonElement>('#start')!.onclick=()=>{canvas.requestPointerLock();};
 document.addEventListener('pointerlockchange',()=>{
@@ -29,12 +29,14 @@ document.addEventListener('pointerlockchange',()=>{
 document.addEventListener('pointerlockerror',()=>{status.textContent='Не удалось захватить мышь. Повторите запуск.'});
 document.addEventListener('mousemove',e=>{
  if(!active)return;
+ if(!Number.isFinite(e.movementX)||!Number.isFinite(e.movementY))return;
  camera.rotation.y+=e.movementX*.002;
  camera.rotation.x=Math.max(-1.45,Math.min(1.45,camera.rotation.x+e.movementY*.002));
 });
 window.addEventListener('keydown',e=>{
  if(!active)return;
  if(['Space','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code))e.preventDefault();
+ if(!['Space','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code))return;
  keys.add(e.code);if(e.code==='Space'&&!e.repeat)jumpBuffer=.18;
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
@@ -78,6 +80,6 @@ engine.runRenderLoop(()=>{
  camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));
  scene.render();
  document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;
- status.textContent=active?'V0.1.3 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.1.3';
+ status.textContent=active?'V0.2.0 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.2.0';
 });
 window.addEventListener('resize',()=>engine.resize());

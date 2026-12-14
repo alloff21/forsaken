@@ -1,0 +1,6 @@
+# Security and V0.2.0 review
+Scope: main.ts, map.ts, session.ts, style.css, index.html, package.json, build workflow and new map code. Manual source inspection, not a penetration test.
+Current threats: malicious dependencies, compromised CI, XSS, external resource requests, local dev server exposure, future multiplayer trust boundaries.
+Changes: restrict input keys and quality values; finite mouse checks; production CSP and no-referrer; dev server loopback; least privilege deployment token; checkout credentials disabled; pinned previously observed action SHAs; npm audit gate for high/critical vulnerabilities; ignore install scripts.
+Remaining: lockfile and npm ci; pin deploy action after verification; review transitive dependencies and audit results; test CSP and browser runtime; GitHub Pages does not allow arbitrary response security headers via project files, so frame-ancestors cannot be enforced via meta CSP. No backend/accounts/network gameplay yet; client code is not trusted for future multiplayer. Never store secrets in client. No guarantee of absence of vulnerabilities.
+V0.2.0: initial geometry pass, recessed decorative window panels (not openings), mezzanine/ramp, props and rail wagons. No underground area yet. No photorealistic assets yet. Movement parameters unchanged. Test entry routes, ramp, collision, jump and FPS on M3.
