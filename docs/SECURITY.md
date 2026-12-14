@@ -31,3 +31,5 @@ Manual source review: new Babylon glTF loader dependency (CI npm audit required)
 
 ## V0.2.9
 Manual review: fixed shader source, bounded mesh (10769 vertices), bounded debris/vegetation loops and same-origin assets. No dynamic shader text from users, new dependencies, permissions, external domains or CSP changes. Existing CI audit retained. GPU compilation, visual/physics regression and FPS require browser testing. Lockfile and independent asset pinning remain open.
+
+Pilot follow-up: preserved existing main history, clipped terrain from hall interior, added visual substrate and moved initial spawn to pilot road. No permission or dependency changes. Browser shader and collision validation pending.

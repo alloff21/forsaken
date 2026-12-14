@@ -22,7 +22,8 @@ groundShadows.addEventListener('change',updateGroundShadows);updateGroundShadows
 // The camera follows an independent collision body; no camera gravity or movement input.
 const body=MeshBuilder.CreateBox('player-body',{size:1},scene);
 body.isVisible=false;body.isPickable=false;
-body.position.set(0,.85,-18);
+body.position.set(-5,.85,12);
+camera.setTarget(new Vector3(-16,1.8,20));
 body.ellipsoid=new Vector3(.40,.85,.40);
 body.ellipsoidOffset=Vector3.Zero();
 camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));

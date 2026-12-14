@@ -19,6 +19,7 @@ export function buildFactory(scene:Scene, shadows:ShadowGenerator){
  box('ground east left',-50.5,-.5,15,39,1,30,earth);
  box('ground east right',87,-.5,15,176,1,30,earth);
  box('ground pilot foundation',-20,-.5,15,22,1,30,earth).isVisible=false;
+ box('ground pilot hall substrate',-24.25,-.5,17.5,13.5,1,25,earth,false);
  box('ground pilot road side',-5,-.5,15,8,1,30,earth);
  buildArtPilot(scene,shadows,concrete,brick,rust,sheet);
  box('ground south',-90,-.5,-157.5,40,1,35,earth);

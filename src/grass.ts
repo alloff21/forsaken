@@ -1,4 +1,4 @@
-import {Scene,SceneLoader,Mesh,Matrix,Quaternion,Vector3,VertexData,StandardMaterial,Color3,Texture} from '@babylonjs/core';
+import {Scene,SceneLoader,Mesh,Matrix,Quaternion,Vector3,VertexData,StandardMaterial,Color3,Texture,PBRMaterial} from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import {pilotHeight} from './artPilot';
 export function addGrass(scene:Scene){
@@ -49,6 +49,7 @@ export function addGrass(scene:Scene){
     const world=p.getWorldMatrix().clone();p.parent=null;p.position.setAll(0);p.rotationQuaternion=null;p.rotation.setAll(0);p.scaling.setAll(1);
     p.makeGeometryUnique();p.bakeTransformIntoVertices(world.multiply(normalize));p.computeWorldMatrix(true);
     p.isPickable=false;p.checkCollisions=false;
+    if(p.material instanceof PBRMaterial){p.material.backFaceCulling=false;p.material.twoSidedLighting=true;}
     const rendered:{mesh:Mesh,center:Vector3}[]=[];
     for(const batch of batches.values()){
      const m=p.clone('plant tile '+id,null,true);if(!m)continue;

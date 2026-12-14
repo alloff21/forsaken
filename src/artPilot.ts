@@ -6,7 +6,7 @@ export function pilotHeight(x:number,z:number){
  if(x<=-31||x>=-9||z<=0||z>=30)return 0;
  // Fade into flat surfaces, preserve road and building floor and entry clearance.
  const edge=smooth(Math.min(x+31,-9-x,z,30-z)/1.8);
- const wall=z>=4?smooth((x+17.5)/2):smooth((5-z)/2);
+ const wall=smooth(Math.max(x+17.5,5-z)/1.5);
  const low=.018+.10*noise(x*.40,z*.40)+.045*noise(x*1.8,z*1.8);
  return edge*wall*low;
 }
@@ -52,7 +52,7 @@ export function buildArtPilot(scene:Scene,shadows:ShadowGenerator,concrete:Mater
  const positions:number[]=[],indices:number[]=[],normals:number[]=[];
  const nx=88,nz=120;
  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=-31+22*i/nx,z=30*j/nz;positions.push(x,pilotHeight(x,z)+.003,z);}
- for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;indices.push(a,b,a+1,a+1,b,b+1);}
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=-31+22*(i+.5)/nx,z=30*(j+.5)/nz;if(x<=-17.5&&z>=5)continue;const a=j*(nx+1)+i,b=a+nx+1;indices.push(a,b,a+1,a+1,b,b+1);}
  VertexData.ComputeNormals(positions,indices,normals);
  const data=new VertexData();data.positions=positions;data.indices=indices;data.normals=normals;
  const terrain=new Mesh('pilot relief',scene);data.applyToMesh(terrain);terrain.material=mat;terrain.isPickable=false;terrain.checkCollisions=false;
