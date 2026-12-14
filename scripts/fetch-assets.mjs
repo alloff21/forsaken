@@ -8,6 +8,7 @@ const assets={
   "rust": "rusty_metal_02",
   "paint": "green_metal_rust",
   "earth": "brown_mud_leaves_01",
+  "ground-grass": "sparse_grass",
   "sheet": "metal_plate",
   "pipe": "rusty_metal_02",
   "rail": "metal_plate",
@@ -18,7 +19,7 @@ const LIMIT=8*1024*1024;
 async function get(url,host,max){
  const u=new URL(url);
  if(u.protocol!=='https:'||u.hostname!==host||u.username||u.password||u.port)throw Error('Rejected asset URL');
- const res=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(60000),headers:{'User-Agent':'FORSAKEN/0.2.6 (build-time CC0 asset importer)'}});
+ const res=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(60000),headers:{'User-Agent':'FORSAKEN/0.2.7 (build-time CC0 asset importer)'}});
  if(!res.ok||!res.body)throw Error('Asset HTTP '+res.status+' '+u.pathname);
  const reader=res.body.getReader(), chunks=[];let total=0;
  try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>max)throw Error('Asset size limit');chunks.push(Buffer.from(value));}}finally{await reader.cancel();}
@@ -28,7 +29,7 @@ await mkdir(root,{recursive:true});
 const receipt=[];
 for(const [name,id] of Object.entries(assets)){
  const info=JSON.parse((await get('https://api.polyhaven.com/files/'+id,'api.polyhaven.com',2*1024*1024)).toString('utf8'));
- for(const [kind,key] of (name==='earth'?[['color','diff']]:[['color','diff'],['normal','nor_gl'],['arm','arm']])){
+ for(const [kind,key] of ((name==='earth'||name==='ground-grass')?[['color','diff']]:[['color','diff'],['normal','nor_gl'],['arm','arm']])){
   const aliases={diff:['diff','Diffuse','diffuse','Color','col'],nor_gl:['nor_gl','Normal (GL)','Normal'],arm:['arm','ARM','AO/Rough/Metal']};
   const item=aliases[key].map(k=>info[k]?.['1k']?.jpg).find(Boolean);
   const digest=typeof item?.md5==='string'&&/^[a-f0-9]{1,32}$/i.test(item.md5)?item.md5.toLowerCase().padStart(32,'0'):null;

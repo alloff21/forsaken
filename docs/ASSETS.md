@@ -14,3 +14,6 @@ Structural beams use green_metal_rust, sheets use metal_plate, pipes use rusty_m
 
 ## V0.2.6
 Ground switched to Poly Haven brown_mud_leaves_01 color only (availability verified by CI, pending at commit time). No ground normal or ARM map. Grass remains procedural geometry, not scanned plant models.
+
+## V0.2.7
+Ground composite uses previously imported brown_mud_leaves_01 and sparse_grass photographic color maps. Bounded 1024 canvas, no ground normal/ARM; existing shadow settings unchanged. Five procedural vegetation variants including broadleaf weeds; not scanned plants.

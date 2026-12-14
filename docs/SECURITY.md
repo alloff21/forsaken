@@ -22,3 +22,6 @@ Reviewed bounded deterministic grass geometry, static facade geometry and materi
 
 ## V0.2.6
 User confirmed 8/10 V0.2.5 tests; ground stripes and natural vegetation remain open. Manual review of bounded grass loops, fixed asset ID, same-origin texture paths, diagnostic checkbox and shadow changes. No new domains, dependencies, permissions, or CSP changes. CI audit and asset verification retained; runtime performance not yet verified. Lockfile and independent asset pins remain open.
+
+## V0.2.7
+User confirmed stripes resolved and 5/8 tests passed. Reviewed bounded 1024 canvas blending, fixed same-origin image paths, bounded vegetation loops and existing asset allowlist. No new dependencies, permissions, external domains or CSP changes. CI audit retained. Browser visual quality/performance and independent asset pinning remain unverified.
