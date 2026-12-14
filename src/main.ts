@@ -15,6 +15,6 @@ function applyQuality(){engine.setHardwareScalingLevel(Number(quality.value));}q
 document.querySelector<HTMLButtonElement>('#start')!.onclick=()=>{canvas.requestPointerLock();};
 document.addEventListener('pointerlockchange',()=>{active=document.pointerLockElement===canvas;menu.hidden=active;if(active)camera.attachControl(canvas,true);else camera.detachControl();});
 document.addEventListener('pointerlockerror',()=>{status.textContent='Не удалось захватить мышь. Повторите запуск.'});
-let jump=0;scene.onKeyboardObservable.add(e=>{if(active&&e.type===KeyboardEventTypes.KEYDOWN&&e.event.code==='Space'&&jump===0){const ray=scene.createPickingRay(0,0,undefined,camera);ray.origin=camera.position.clone();ray.direction=new Vector3(0,-1,0);const hit=scene.pickWithRay(ray,m=>m.checkCollisions);if(hit?.hit&&hit.distance<2.1)jump=.24;}});
+let jump=0;scene.onKeyboardObservable.add(e=>{if(active&&e.type===KeyboardEventTypes.KEYDOWN&&e.event.code==='Space'&&jump===0){const ray=scene.createPickingRay(0,0,null,camera);ray.origin=camera.position.clone();ray.direction=new Vector3(0,-1,0);const hit=scene.pickWithRay(ray,m=>m.checkCollisions);if(hit?.hit&&hit.distance<2.1)jump=.24;}});
 scene.onBeforeRenderObservable.add(()=>{if(jump!==0){camera.cameraDirection.y+=jump;jump-=.018;if(jump<-.18)jump=0;}if(camera.position.y<-10)camera.position.set(0,1.8,-18);});
 engine.runRenderLoop(()=>{scene.render();document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;});window.addEventListener('resize',()=>engine.resize());
