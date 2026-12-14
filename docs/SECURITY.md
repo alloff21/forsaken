@@ -10,3 +10,6 @@ Reviewed new procedural map changes: bounded loops, static geometry only, no ext
 
 ## V0.2.2
 User confirmed eight V0.2.1 checks. New materials use seven bounded 512x512 in-memory canvas textures; no external assets, URLs, network requests or dependencies. Vegetation uses 240 non-colliding instances. Existing CSP and npm audit gate retained. Manual inspection only; runtime, build and GPU performance pending. Lockfile and full action pinning remain open.
+
+## V0.2.3
+V0.2.2 user tests: seven confirmed, metal/rust and vegetation unconfirmed. Updated existing bounded texture generation and replaced cone props with opaque batched grass geometry. No new dependencies, permissions, external resources, DOM sinks or network requests. Existing CSP and npm audit gate retained. Manual review only; compile, browser and GPU performance pending. Lockfile and full action pinning remain open.

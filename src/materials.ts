@@ -17,9 +17,15 @@ export function surface(scene:Scene,name:Surface,base:Color3){
    else tone+=Math.sin(Math.floor((x+(row%2)*64)/128)*13+row*7)*.12;
   }
   if(name==='rust'||name==='paint'||name==='steel'){
-   const corrosion=Math.sin(x*.07+Math.sin(y*.025)*3)+Math.cos(y*.061+x*.014);
-   if(corrosion>1.15){r=.39;g=.20;b=.10;tone*=.9+(rand()-.5)*.3;}
-   if(name==='steel')tone+=Math.sin(x*1.6)*.035;
+   const corrosion=Math.sin(x*.035+Math.sin(y*.021)*3)+Math.cos(y*.043+x*.019)+Math.sin(x*.13+y*.15)*.35;
+   const threshold=name==='rust'?-.55:name==='steel'?.85:.65;
+   if(corrosion>threshold){
+    const t=Math.max(0,Math.min(1,(corrosion-threshold)*.7));
+    r=.43+t*.19;g=.18+t*.12;b=.075+t*.04;tone*=.8+rand()*.45;
+    if(rand()<.09)tone*=.58;
+   }else if(name==='rust'){r=.22;g=.25;b=.25;}
+   else if(name==='steel'){r=.43;g=.46;b=.47;tone+=Math.sin(x*1.6)*.08;}
+   if(name!=='paint'&&x%128<3)tone*=.65;
   }
   if(name==='earth'){tone+=Math.sin(x*.11+y*.08)*.1;if(rand()>.95){r=.40;g=.39;b=.27;}}
   if(name==='asphalt'&&rand()>.88)tone+=.45;
@@ -27,5 +33,5 @@ export function surface(scene:Scene,name:Surface,base:Color3){
  }
  ctx.putImageData(image,0,0);tex.update(false);
  tex.wrapU=Texture.WRAP_ADDRESSMODE;tex.wrapV=Texture.WRAP_ADDRESSMODE;tex.anisotropicFilteringLevel=4;
- const mat=new StandardMaterial(name,scene);mat.diffuseTexture=tex;mat.diffuseColor=Color3.White();mat.specularColor=new Color3(.04,.04,.04);mat.specularPower=32;return mat;
+ const mat=new StandardMaterial(name,scene);mat.diffuseTexture=tex;mat.diffuseColor=Color3.White();mat.specularColor=name==='steel'?new Color3(.28,.29,.30):name==='rust'?new Color3(.08,.07,.06):new Color3(.04,.04,.04);mat.specularPower=name==='steel'?48:24;return mat;
 }

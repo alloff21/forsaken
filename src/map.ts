@@ -1,4 +1,4 @@
-import {Scene, MeshBuilder, StandardMaterial, Color3, Vector3, ShadowGenerator, VertexBuffer} from '@babylonjs/core';
+import {Scene, MeshBuilder, StandardMaterial, Color3, Vector3, ShadowGenerator, VertexBuffer, Mesh, Matrix, Quaternion} from '@babylonjs/core';
 import {surface} from './materials';
 export function buildFactory(scene:Scene, shadows:ShadowGenerator){
  const material=(name:string,r:number,g:number,b:number)=>{const m=new StandardMaterial(name,scene);m.diffuseColor=new Color3(r,g,b);m.specularColor=new Color3(.06,.06,.06);return m};
@@ -101,7 +101,7 @@ box(name+' side lintel',x+side*w/2,(h+3.5)/2,z,.5,h-3.5,6,steel);for(const offse
   box('pipe',x,3.1,-60,.5,.5,13,steel,false);
  }
  for(let i=0;i<8;i++){box('container',90,1.3,-80+i*9,12,2.6,3,rust);}
- for(let i=0;i<5;i++){const tank=MeshBuilder.CreateCylinder('tank',{height:9,diameter:8,tessellation:24},scene);tank.position=new Vector3(-100,4.5,-65+i*15);tank.material=steel;tank.checkCollisions=true;shadows.addShadowCaster(tank);}
+ for(let i=0;i<5;i++){const tank=MeshBuilder.CreateCylinder('tank',{height:9,diameter:8,tessellation:24},scene);tank.position=new Vector3(-100,4.5,-65+i*15);tank.material=steel;tank.receiveShadows=true;tank.checkCollisions=true;shadows.addShadowCaster(tank);}
  for(const s of [-1,1]){box('boundary',s*174,2,0,.4,4,350,concrete);box('boundary',0,2,s*174,350,4,.4,concrete);}
  for(let i=0;i<20;i++){box('rail sleeper',-110+i*10,.15,125,2,.3,5,steel);}
  for(const z of [123.5,126.5])box('rail',-15,.4,z,210,.25,.15,steel);
@@ -117,14 +117,41 @@ box(name+' side lintel',x+side*w/2,(h+3.5)/2,z,.5,h-3.5,6,steel);for(const offse
   box('yard lamp post',12,3,z,.18,6,.18,steel);
   box('yard lamp head',12.7,5.9,z,1.5,.22,.35,paint,false);
  }
- // Sparse non-colliding vegetation restricted to unused perimeter strips.
- const grass=material('dry grass',.36,.40,.22);
- const tuft=MeshBuilder.CreateCylinder('grass tuft',{height:.45,diameterTop:0,diameterBottom:.23,tessellation:5},scene);
- tuft.material=grass;tuft.isPickable=false;
- for(let i=0;i<240;i++){
-  const x=(i%2===0?-1:1)*(145+(i*17%22)),z=-160+(i*37%320);
-  const blade=tuft.createInstance('grass-'+i);blade.position.set(x,.22,z);blade.rotation.z=(i%7-3)*.10;blade.scaling.set(1,.65+(i%5)*.20,1);blade.isPickable=false;
+ // Visible grass clumps: opaque tapered blades in a shared mesh, batched into thin instances.
+ const grass=material('grass green',.28,.39,.13), dry=material('dry grass',.49,.43,.22);
+ grass.backFaceCulling=false;dry.backFaceCulling=false;
+ function makeClumps(name:string,mat:StandardMaterial,phase:number){
+  const blades:Mesh[]=[];
+  for(let k=0;k<9;k++){
+   const h=.30+(k%4)*.11,a=k*2.399+phase;
+   const blade=MeshBuilder.CreatePlane(name+' blade',{width:.055+(k%3)*.015,height:h},scene);
+   blade.position.set(Math.cos(a)*.10,h*.47,Math.sin(a)*.10);
+   blade.rotation.set(.20+(k%3)*.13,a,.13*Math.sin(k));blades.push(blade);
+  }
+  const clump=Mesh.MergeMeshes(blades,true,true);
+  if(!clump)return;
+  clump.name=name;clump.material=mat;clump.isPickable=false;clump.checkCollisions=false;
+  const matrices:number[]=[];
+  const put=(x:number,z:number,i:number)=>{
+   const s=.65+(i%7)*.10;
+   const matrix=Matrix.Compose(new Vector3(s,s,s),Quaternion.RotationYawPitchRoll(i*2.399,0,0),new Vector3(x+phase*.28,.025,z+phase*.37));
+   matrices.push(...matrix.toArray());
+  };
+  // Near spawn, along the main road, and around the exterior margins. No building interiors.
+  for(let i=0;i<180;i++){
+   const side=i%2===0?-1:1;
+   const x=side*(8+(i*13%5)*.42),z=-155+(i*17%310);
+   if(Math.abs(z)<9)continue;
+   put(x,z,i+phase);
+  }
+  for(let i=0;i<240;i++){
+   const side=i%2===0?-1:1;
+   put(side*(145+(i*17%22)),-160+(i*37%320),i+phase);
+  }
+  clump.thinInstanceSetBuffer('matrix',new Float32Array(matrices),16,true);
+  clump.thinInstanceRefreshBoundingInfo(true);
  }
- tuft.position.set(160,.22,160);
+ makeClumps('green grass clumps',grass,0);
+ makeClumps('dry grass clumps',dry,1);
  for(let i=0;i<12;i++)box('crate',-25+(i%4)*3,.8,15+Math.floor(i/4)*4,1.6,1.6,1.6,rust);
 }
