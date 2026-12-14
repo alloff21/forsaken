@@ -1,5 +1,6 @@
 import {Scene,SceneLoader,Mesh,Matrix,Quaternion,Vector3,VertexData,StandardMaterial,Color3,Texture,PBRMaterial} from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
+import {coverage} from './terrainField';
 import {pilotHeight} from './artPilot';
 export function addGrass(scene:Scene){
  let seed=81237;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
@@ -8,7 +9,7 @@ export function addGrass(scene:Scene){
  const sites:[number,number][]=[];
  for(let i=0;i<18000;i++){
   const x=(rnd()-.5)*336,z=(rnd()-.5)*336;
-  const density=.18+.22*Math.sin(x*.09+Math.sin(z*.06)*2)+.18*Math.cos(z*.13+x*.04);
+  const density=.35*coverage(x,z);
   if(allowed(x,z)&&rnd()<density)sites.push([x,z]);
  }
  for(let i=0;i<2200;i++){
@@ -24,7 +25,7 @@ export function addGrass(scene:Scene){
  // Dense clusters in the 30m pilot only, with realistic plant sizes.
  for(let i=0;i<1900;i++){
   const x=-17.0+rnd()*7.8,z=.5+rnd()*29;
-  const density=.38+.25*Math.sin(z*.7+x*.4);
+  const density=.8*coverage(x,z);
   if(allowed(x,z)&&rnd()<density)sites.push([x,z]);
  }
  // The imported assets are normalized to realistic plant height and instanced in spatial tiles.

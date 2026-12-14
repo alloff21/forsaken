@@ -39,3 +39,6 @@ Manual source review: fixed local shader and texture references, bounded brick g
 
 ## V0.2.11
 Experimental local SPLAT lab: fixed 32-byte records, 64 MiB cap, finite coordinate/scale checks, local File only, no remote URL input, textContent diagnostics, separate scene and disposal. No new dependencies or CSP permissions. Untrusted binary parser and GPU memory usage remain risks; use trusted files only. No penetration test; CI audit and browser GPU validation pending.
+
+## V0.2.12
+Retired experimental binary importer and UI. Reviewed fixed world-space shader, existing same-origin texture names, bounded deterministic grass tiles (max 25 tiles, 1000 candidates and five blades each), disposal beyond near range, static debris parameters. No new dependencies, permissions, external domains or CSP changes. CI audit retained. Manual change review only; compile, GPU performance and complete security audit pending. Existing lockfile and hash pinning work remains open.

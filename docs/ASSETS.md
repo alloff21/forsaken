@@ -28,3 +28,6 @@ Pilot follow-up: initial camera faces the sample plot from the road at (-5,12). 
 
 ## V0.2.10
 Individual fired clay fragments use new procedural pore material (not masonry photo); five chipped geometry variants, physical dimensions approx 24x11x6cm before fragment scaling. Existing soil/gravel source IDs now import GL normal maps. Five road puddles share a 512 planar mirror texture; damp margins fade with vertex alpha. Water reflects selected scene geometry and procedural sky, not HDRI. Ground shader approximates wetness/specular rather than full PBR; physical floor unchanged.
+
+## V0.2.12
+Shared world-coordinate landscape shader across ground, road and pilot; grass-dominant multi-scale patches, noisy asphalt edge, near-camera opaque blade geometry plus existing glTF plants. No new source assets. Mixed pile radii/heights/counts. Ground collision geometry unchanged; custom shader still approximates lighting rather than full PBR/shadow receiving. Gaussian Splatting lab retired.

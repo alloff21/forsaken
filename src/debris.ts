@@ -31,12 +31,12 @@ export function addBrickDebris(scene:Scene,shadows:ShadowGenerator,clay:Material
  for(let k=0;k<5;k++){
   const m=fragment(scene,'chipped brick '+k,k);m.material=clay;m.isPickable=false;m.checkCollisions=false;m.receiveShadows=true;
   const matrices:number[]=[];
-  for(const [cx,cz] of piles)for(let i=0;i<26;i++){
-   const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*1.65,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
+  for(const [cx,cz,radius,peak,count] of piles)for(let i=0;i<Math.max(1,Math.round(count*.28));i++){
+   const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*radius,x=cx+Math.cos(a)*r*(.8+rnd()*.4),z=cz+Math.sin(a)*r*.72;
    if(x<-30.7||x>-9.3||z<.2||z>29.8||(z>4.8&&x<-17))continue;
    const s=k===4?.15+rnd()*.35:.65+rnd()*.30;
    const scale=new Vector3(s*(k===1?.5:k===2?.72:1),s,s);
-   matrices.push(...Matrix.Compose(scale,Quaternion.RotationYawPitchRoll(rnd()*6.28,(rnd()-.5)*.8,(rnd()-.5)*.8),new Vector3(x,height(x,z)+.035*s+(1-r/1.65)*rnd()*.045,z)).toArray());
+   matrices.push(...Matrix.Compose(scale,Quaternion.RotationYawPitchRoll(rnd()*6.28,(rnd()-.5)*.8,(rnd()-.5)*.8),new Vector3(x,height(x,z)+.035*s+peak*Math.pow(Math.max(0,1-r/radius),1.6)*rnd(),z)).toArray());
   }
   if(matrices.length){m.thinInstanceSetBuffer('matrix',new Float32Array(matrices),16,true);m.thinInstanceRefreshBoundingInfo(true);if(k<3)shadows.addShadowCaster(m);}else m.setEnabled(false);
  }
