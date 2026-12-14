@@ -8,8 +8,8 @@ export function buildFactory(scene:Scene, shadows:ShadowGenerator){
  const sheet=surface(scene,'sheet',new Color3(.4,.4,.4)), pipe=surface(scene,'pipe',new Color3(.3,.3,.3)), rail=surface(scene,'rail',new Color3(.3,.3,.3));
  function box(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:Material,solid=true){const o=MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);// Tile each face in local meters instead of stretching one image over a whole building.
  const pos=o.getVerticesData(VertexBuffer.PositionKind), normals=o.getVerticesData(VertexBuffer.NormalKind), uv=o.getVerticesData(VertexBuffer.UVKind);
- if(pos&&normals&&uv&&m instanceof PBRMaterial){const scale=m===brick?2:m===paint?1:m===asphalt?30:m===earth?8:m===steel?.9:m===sheet?2:m===pipe?1:m===rail?.8:3;for(let i=0;i<pos.length/3;i++){const j=i*3,k=i*2;const nx=Math.abs(normals[j]),ny=Math.abs(normals[j+1]);uv[k]=(nx>.5?pos[j+2]:pos[j])/scale;uv[k+1]=(ny>.5?pos[j+2]:pos[j+1])/scale;}o.setVerticesData(VertexBuffer.UVKind,uv);}
- o.position.set(x,y,z);o.material=m;o.checkCollisions=solid;o.receiveShadows=true;if(solid&&h>0.5)shadows.addShadowCaster(o);return o;}
+ if(pos&&normals&&uv&&m instanceof PBRMaterial){const scale=m===brick?2:m===paint?1:m===asphalt?30:m===earth?4:m===steel?.9:m===sheet?2:m===pipe?1:m===rail?.8:3;for(let i=0;i<pos.length/3;i++){const j=i*3,k=i*2;const nx=Math.abs(normals[j]),ny=Math.abs(normals[j+1]);uv[k]=(nx>.5?pos[j+2]:pos[j])/scale;uv[k+1]=(ny>.5?pos[j+2]:pos[j+1])/scale;if(m===earth&&ny>.5){uv[k]=(pos[j]+x)/scale;uv[k+1]=(pos[j+2]+z)/scale;}}o.setVerticesData(VertexBuffer.UVKind,uv);}
+ o.position.set(x,y,z);o.material=m;o.checkCollisions=solid;o.receiveShadows=true;if(m!==earth&&solid&&h>0.5)shadows.addShadowCaster(o);return o;}
  // Ground tiles surround a genuine excavation, with no overlapping top faces.
  box('ground west',-142.5,-.5,0,65,1,350,earth);
  box('ground east',52.5,-.5,0,245,1,350,earth);

@@ -8,11 +8,11 @@ export function surface(scene:Scene,name:Surface,_base:Color3){
   return t;
  };
  mat.albedoColor=name==='earth'?new Color3(.80,.75,.66):name==='rail'?new Color3(.65,.68,.72):name==='pipe'?new Color3(.75,.78,.80):Color3.White();mat.albedoTexture=load('color',true);
- mat.bumpTexture=load('normal',false);mat.bumpTexture.level=name==='earth'?.30:name==='steel'?.45:.85;
+ if(name==='earth'){mat.metallic=0;mat.roughness=.95;return mat;}
+ mat.bumpTexture=load('normal',false);mat.bumpTexture.level=name==='steel'?.45:.85;
  mat.metallicTexture=load('arm',false);
  mat.metallic=1;mat.roughness=name==='rail'?.65:1;
- if(name==='earth'){mat.bumpTexture=null;mat.useAmbientOcclusionFromMetallicTextureRed=false;}
- mat.useAmbientOcclusionFromMetallicTextureRed=name!=='earth';
+ mat.useAmbientOcclusionFromMetallicTextureRed=true;
  mat.useRoughnessFromMetallicTextureGreen=true;
  mat.useRoughnessFromMetallicTextureAlpha=false;
  mat.useMetallnessFromMetallicTextureBlue=true;

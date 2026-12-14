@@ -11,3 +11,6 @@ Build-time import of 1K color, GL normal and ARM maps; same-origin hosting in di
 
 ## V0.2.5
 Structural beams use green_metal_rust, sheets use metal_plate, pipes use rusty_metal_02 with separate tint, rails use metal_plate with separate tint/roughness and UV density. Existing sparse_grass ground photo retained with reduced color saturation and no normal map; independent 3D grass clusters added. No new external source IDs.
+
+## V0.2.6
+Ground switched to Poly Haven brown_mud_leaves_01 color only (availability verified by CI, pending at commit time). No ground normal or ARM map. Grass remains procedural geometry, not scanned plant models.

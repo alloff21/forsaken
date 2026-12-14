@@ -19,3 +19,6 @@ Manual review: fixed asset allowlist, HTTPS-only exact hosts, no redirects, time
 
 ## V0.2.5
 Reviewed bounded deterministic grass geometry, static facade geometry and material routing. No new dependencies, permissions, external domains or runtime requests. Existing verified asset IDs reused, importer restrictions and audit unchanged. Browser visual and performance checks pending. Independent asset hash pins and dependency lockfile remain open.
+
+## V0.2.6
+User confirmed 8/10 V0.2.5 tests; ground stripes and natural vegetation remain open. Manual review of bounded grass loops, fixed asset ID, same-origin texture paths, diagnostic checkbox and shadow changes. No new domains, dependencies, permissions, or CSP changes. CI audit and asset verification retained; runtime performance not yet verified. Lockfile and independent asset pins remain open.
