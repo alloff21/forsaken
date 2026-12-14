@@ -4,9 +4,10 @@ export function buildFactory(scene:Scene, shadows:ShadowGenerator){
  const concrete=material('concrete',.43,.44,.41), steel=material('steel',.24,.29,.28), rust=material('rust',.40,.23,.15), earth=material('earth',.29,.34,.25), asphalt=material('asphalt',.23,.25,.24);
  function box(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:StandardMaterial,solid=true){const o=MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;o.checkCollisions=solid;o.receiveShadows=true;if(h>0.5)shadows.addShadowCaster(o);return o;}
  box('ground',0,-.5,0,350,1,350,earth);
- box('road',0,.025,0,13,.05,344,asphalt,false);box('cross road',0,.025,0,344,.05,13,asphalt,false);
+ box('road',0,.025,0,13,.05,344,asphalt,false);box('cross road west',-89.25,.025,0,165.5,.05,13,asphalt,false);box('cross road east',89.25,.025,0,165.5,.05,13,asphalt,false);
  function hall(name:string,x:number,z:number,w:number,d:number,h:number){
- box(name+' floor',x,-.025,z,w,.05,d,concrete,false);box(name+' roof',x,h,z,w,.4,d,steel);
+ // Keep the decorative floor above the collision ground to prevent z-fighting.
+ box(name+' floor',x,-.005,z,w,.05,d,concrete,false);box(name+' roof',x,h,z,w,.4,d,steel);
  for(const side of [-1,1]){for(const offset of [-1,1])box(name+' side',x+side*w/2,h/2,z+offset*(d+6)/4,.5,h,(d-6)/2,concrete);box(name+' side lintel',x+side*w/2,(h+3.5)/2,z,.5,h-3.5,6,steel);for(const offset of [-1,1])box(name+' end',x+offset*(w+6)/4,h/2,z+side*d/2,(w-6)/2,h,.5,concrete);box(name+' lintel',x,(h+3.5)/2,z+side*d/2,6,h-3.5,.5,steel);}
  for(const side of [-1,1]){for(const offset of [-1,1]){box(name+' entry marker',x+offset*3.1,1.75,z+side*d/2,.12,3.5,.65,rust,false);box(name+' side entry marker',x+side*w/2,1.75,z+offset*3.1,.65,3.5,.12,rust,false);}}
  for(let t=-d/2+5;t<d/2;t+=10){for(const s of [-1,1])box(name+' column',x+s*(w/2-3),h/2,z+t,.6,h,.6,steel);box(name+' beam',x,h-1,z+t,w,.55,.55,steel);}
