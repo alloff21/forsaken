@@ -28,3 +28,6 @@ User confirmed stripes resolved and 5/8 tests passed. Reviewed bounded 1024 canv
 
 ## V0.2.8
 Manual source review: new Babylon glTF loader dependency (CI npm audit required); model import restricts sources, sizes, digests, local paths and extension allowlist; no CSP changes or runtime third-party calls. Remaining: independently pin hashes and lock dependencies, validate decoded mesh/texture complexity and test runtime. No penetration test performed.
+
+## V0.2.9
+Manual review: fixed shader source, bounded mesh (10769 vertices), bounded debris/vegetation loops and same-origin assets. No dynamic shader text from users, new dependencies, permissions, external domains or CSP changes. Existing CI audit retained. GPU compilation, visual/physics regression and FPS require browser testing. Lockfile and independent asset pinning remain open.

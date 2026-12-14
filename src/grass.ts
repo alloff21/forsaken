@@ -1,5 +1,6 @@
 import {Scene,SceneLoader,Mesh,Matrix,Quaternion,Vector3,VertexData,StandardMaterial,Color3,Texture} from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
+import {pilotHeight} from './artPilot';
 export function addGrass(scene:Scene){
  let seed=81237;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  const allowed=(x:number,z:number)=>Math.abs(x)<169&&Math.abs(z)<169&&Math.abs(x)>7&&Math.abs(z)>7&&
@@ -20,6 +21,12 @@ export function addGrass(scene:Scene){
    if(allowed(x,z))sites.push([x,z]);
   }
  }
+ // Dense clusters in the 30m pilot only, with realistic plant sizes.
+ for(let i=0;i<1900;i++){
+  const x=-17.0+rnd()*7.8,z=.5+rnd()*29;
+  const density=.38+.25*Math.sin(z*.7+x*.4);
+  if(allowed(x,z)&&rnd()<density)sites.push([x,z]);
+ }
  // The imported assets are normalized to realistic plant height and instanced in spatial tiles.
  // Limit visible high-detail models to the player's immediate surroundings.
  const camera=scene.activeCamera;
@@ -31,12 +38,12 @@ export function addGrass(scene:Scene){
    for(const p of parts){p.computeWorldMatrix(true);const b=p.getBoundingInfo().boundingBox;min=Vector3.Minimize(min,b.minimumWorld);max=Vector3.Maximize(max,b.maximumWorld);}
    const height=max.y-min.y;if(!Number.isFinite(height)||height<.0001)throw Error('Invalid plant bounds');
    const center=new Vector3((min.x+max.x)/2,min.y,(min.z+max.z)/2);
-   const normalize=Matrix.Translation(-center.x,-center.y,-center.z).multiply(Matrix.Scaling(.32/height,.32/height,.32/height));
+   const normalize=Matrix.Translation(-center.x,-center.y,-center.z).multiply(Matrix.Scaling((variant===0?.48:.60)/height,(variant===0?.48:.60)/height,(variant===0?.48:.60)/height));
    const batches=new Map<string,{center:Vector3,matrices:number[]}>();
    for(let i=variant;i<sites.length;i+=variant===0?2:6){
     const [x,z]=sites[i],s=.65+rnd()*.85,kx=Math.floor(x/20),kz=Math.floor(z/20),key=kx+':'+kz;
     let batch=batches.get(key);if(!batch){batch={center:new Vector3(kx*20+10,0,kz*20+10),matrices:[]};batches.set(key,batch);}
-    batch.matrices.push(...Matrix.Compose(new Vector3(s,s,s),Quaternion.RotationYawPitchRoll(rnd()*Math.PI*2,0,0),new Vector3(x,.008,z)).toArray());
+    batch.matrices.push(...Matrix.Compose(new Vector3(s,s,s),Quaternion.RotationYawPitchRoll(rnd()*Math.PI*2,0,0),new Vector3(x,pilotHeight(x,z)+.008,z)).toArray());
    }
    for(const p of parts){
     const world=p.getWorldMatrix().clone();p.parent=null;p.position.setAll(0);p.rotationQuaternion=null;p.rotation.setAll(0);p.scaling.setAll(1);

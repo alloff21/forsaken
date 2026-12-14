@@ -20,3 +20,6 @@ Ground composite uses previously imported brown_mud_leaves_01 and sparse_grass p
 
 ## V0.2.8
 New CC0 sources: grass_medium_01, weed_plant_02, gravel_ground_01, leafy_grass (Poly Haven). glTF package importer validates metadata, hashes and local paths. Four photo ground inputs. Model rendering and build pending verification. Facade rubble uses existing materials; no photo grime decals yet.
+
+## V0.2.9
+Pilot x=-31..-1, z=0..30 near production southeast corner; relief mesh x=-31..-9 with flat collision foundation. Four existing photographs sampled independently with world-coordinate nonperiodic noise; custom shader not full PBR, shadow/contact approximation only. Instanced rubble and larger imported plants. Procedural sky gradient, not HDRI. No additional external assets.

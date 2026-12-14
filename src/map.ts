@@ -1,4 +1,5 @@
 import {Scene, MeshBuilder, StandardMaterial, Material, PBRMaterial, Color3, Vector3, ShadowGenerator, VertexBuffer} from '@babylonjs/core';
+import {buildArtPilot} from './artPilot';
 import {addGrass} from './grass';
 import {surface} from './materials';
 export function buildFactory(scene:Scene, shadows:ShadowGenerator){
@@ -12,7 +13,14 @@ export function buildFactory(scene:Scene, shadows:ShadowGenerator){
  o.position.set(x,y,z);o.material=m;o.checkCollisions=solid;o.receiveShadows=true;if(m!==earth&&solid&&h>0.5)shadows.addShadowCaster(o);return o;}
  // Ground tiles surround a genuine excavation, with no overlapping top faces.
  box('ground west',-142.5,-.5,0,65,1,350,earth);
- box('ground east',52.5,-.5,0,245,1,350,earth);
+ // Split the original flat ground around the pilot, leaving its collision foundation intact.
+ box('ground east south',52.5,-.5,-87.5,245,1,175,earth);
+ box('ground east north',52.5,-.5,102.5,245,1,145,earth);
+ box('ground east left',-50.5,-.5,15,39,1,30,earth);
+ box('ground east right',87,-.5,15,176,1,30,earth);
+ box('ground pilot foundation',-20,-.5,15,22,1,30,earth).isVisible=false;
+ box('ground pilot road side',-5,-.5,15,8,1,30,earth);
+ buildArtPilot(scene,shadows,concrete,brick,rust,sheet);
  box('ground south',-90,-.5,-157.5,40,1,35,earth);
  box('ground north',-90,-.5,25,40,1,300,earth);
  // Excavation spans x=-110..-70, z=-140..-125.
