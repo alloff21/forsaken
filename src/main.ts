@@ -1,38 +1,75 @@
 import './style.css';
-import {Engine,Scene,UniversalCamera,Vector3,HemisphericLight,DirectionalLight,ShadowGenerator,Color4,Color3,Ray} from '@babylonjs/core';
+import {Engine,Scene,UniversalCamera,Vector3,HemisphericLight,DirectionalLight,ShadowGenerator,Color4,Color3,MeshBuilder} from '@babylonjs/core';
 import {buildFactory} from './map';
 const canvas=document.querySelector<HTMLCanvasElement>('#world')!;
 const menu=document.querySelector<HTMLElement>('#menu')!;
 const status=document.querySelector<HTMLElement>('#status')!;
 const engine=new Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
 const scene=new Scene(engine);scene.clearColor=new Color4(.55,.65,.69,1);scene.ambientColor=new Color3(.35,.38,.36);scene.collisionsEnabled=true;scene.gravity=new Vector3(0,-.18,0);scene.fogMode=Scene.FOGMODE_EXP2;scene.fogDensity=.003;scene.fogColor=new Color3(.55,.65,.69);
-const camera=new UniversalCamera('player',new Vector3(0,1.8,-18),scene);camera.setTarget(new Vector3(0,1.8,10));camera.minZ=.08;camera.maxZ=450;camera.speed=.55;camera.inertia=.15;camera.angularSensibility=3000;camera.checkCollisions=true;camera.applyGravity=false;camera.ellipsoid=new Vector3(.35,.85,.35);camera.ellipsoidOffset=new Vector3(0,-.8,0);camera.keysUp=[87];camera.keysDown=[83];camera.keysLeft=[65];camera.keysRight=[68];
+const camera=new UniversalCamera('player',new Vector3(0,1.8,-18),scene);camera.setTarget(new Vector3(0,1.8,10));camera.minZ=.025;camera.maxZ=450;camera.speed=.55;camera.inertia=.15;camera.angularSensibility=3000;camera.checkCollisions=false;camera.applyGravity=false;camera.ellipsoid=new Vector3(.35,.85,.35);camera.ellipsoidOffset=new Vector3(0,-.8,0);camera.keysUp=[87];camera.keysDown=[83];camera.keysLeft=[65];camera.keysRight=[68];
 const ambient=new HemisphericLight('sky',new Vector3(0,1,0),scene);ambient.intensity=.8;const sun=new DirectionalLight('sun',new Vector3(-.6,-1,.4),scene);sun.position=new Vector3(90,120,-80);sun.intensity=2;const shadows=new ShadowGenerator(1024,sun);shadows.usePercentageCloserFiltering=true;
 buildFactory(scene,shadows);
-let active=false;
+// The camera follows an independent collision body; no camera gravity or movement input.
+const body=MeshBuilder.CreateBox('player-body',{size:1},scene);
+body.isVisible=false;body.isPickable=false;
+body.position.set(0,.85,-18);
+body.ellipsoid=new Vector3(.40,.85,.40);
+body.ellipsoidOffset=Vector3.Zero();
+camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));
+let active=false, verticalVelocity=0, grounded=false, jumpRequested=false;
+const keys=new Set<string>();
 const quality=document.querySelector<HTMLSelectElement>('#quality')!;
-function applyQuality(){engine.setHardwareScalingLevel(Number(quality.value));}quality.addEventListener('change',applyQuality);applyQuality();
+function applyQuality(){engine.setHardwareScalingLevel(Number(quality.value));}
+quality.addEventListener('change',applyQuality);applyQuality();
 document.querySelector<HTMLButtonElement>('#start')!.onclick=()=>{canvas.requestPointerLock();};
-document.addEventListener('pointerlockchange',()=>{active=document.pointerLockElement===canvas;menu.hidden=active;if(active)camera.attachControl(canvas,true);else camera.detachControl();});
+document.addEventListener('pointerlockchange',()=>{
+ active=document.pointerLockElement===canvas;menu.hidden=active;
+ keys.clear();jumpRequested=false;
+});
 document.addEventListener('pointerlockerror',()=>{status.textContent='Не удалось захватить мышь. Повторите запуск.'});
-// Vertical movement uses the same collision resolver as horizontal camera movement.
-let verticalVelocity=0;
-let jumpRequested=false;
+document.addEventListener('mousemove',e=>{
+ if(!active)return;
+ camera.rotation.y+=e.movementX*.002;
+ camera.rotation.x=Math.max(-1.45,Math.min(1.45,camera.rotation.x+e.movementY*.002));
+});
 window.addEventListener('keydown',e=>{
- if(active && e.code==='Space'){e.preventDefault();if(!e.repeat)jumpRequested=true;}
+ if(!active)return;
+ if(['Space','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code))e.preventDefault();
+ keys.add(e.code);if(e.code==='Space'&&!e.repeat)jumpRequested=true;
 });
-document.addEventListener('pointerlockchange',()=>{jumpRequested=false;});
-scene.onBeforeRenderObservable.add(()=>{
- const dt=Math.min(engine.getDeltaTime()/1000,.033);
- const feet=camera.position.y+camera.ellipsoidOffset.y-camera.ellipsoid.y;
- const ray=new Ray(camera.position.clone(),new Vector3(0,-1,0),2);
- const hit=scene.pickWithRay(ray,mesh=>mesh.checkCollisions);
- const grounded=!!(hit?.hit && hit.pickedPoint && feet-hit.pickedPoint.y<=.08 && verticalVelocity<=0);
- if(grounded){verticalVelocity=0;if(active&&jumpRequested)verticalVelocity=5.2;}
+window.addEventListener('keyup',e=>keys.delete(e.code));
+window.addEventListener('blur',()=>{keys.clear();jumpRequested=false;});
+const FIXED_DT=1/120;
+let accumulator=0;
+function step(dt:number){
+ const yaw=camera.rotation.y;
+ const forward=Number(keys.has('KeyW'))-Number(keys.has('KeyS'));
+ const right=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
+ const length=Math.hypot(forward,right)||1;
+ const speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?10:6.5;
+ const dx=(Math.sin(yaw)*forward+Math.cos(yaw)*right)/length*speed*dt;
+ const dz=(Math.cos(yaw)*forward-Math.sin(yaw)*right)/length*speed*dt;
+ body.moveWithCollisions(new Vector3(dx,0,dz));
+ body.computeWorldMatrix(true);
+ if(jumpRequested&&grounded){verticalVelocity=6.2;grounded=false;}
  jumpRequested=false;
- verticalVelocity-=18*dt;
- // Camera collision input is applied by Babylon during camera update.
- camera.cameraDirection.y+=verticalVelocity*dt;
- if(camera.position.y<-10){camera.position.set(0,1.8,-18);verticalVelocity=0;}
+ verticalVelocity=Math.max(-25,verticalVelocity-18*dt);
+ const before=body.position.y, dy=verticalVelocity*dt;
+ body.moveWithCollisions(new Vector3(0,dy,0));
+ body.computeWorldMatrix(true);
+ const actual=body.position.y-before;
+ if(dy<0&&actual>dy+.0001){grounded=true;verticalVelocity=0;}
+ else {grounded=false;if(dy>0&&actual<dy-.0001)verticalVelocity=0;}
+ if(body.position.y<-10){body.position.set(0,.85,-18);verticalVelocity=0;grounded=false;}
+}
+engine.runRenderLoop(()=>{
+ if(active){
+  accumulator+=Math.min(engine.getDeltaTime()/1000,.05);
+  while(accumulator>=FIXED_DT){step(FIXED_DT);accumulator-=FIXED_DT;}
+ }else accumulator=0;
+ camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));
+ scene.render();
+ document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;
+ status.textContent=active?'V0.1.2 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.1.2';
 });
-engine.runRenderLoop(()=>{scene.render();document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;});window.addEventListener('resize',()=>engine.resize());
+window.addEventListener('resize',()=>engine.resize());
