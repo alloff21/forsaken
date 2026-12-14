@@ -1,4 +1,5 @@
 import {Scene, MeshBuilder, StandardMaterial, Material, PBRMaterial, Color3, Vector3, ShadowGenerator, VertexBuffer} from '@babylonjs/core';
+import {clayMaterial} from './debris';
 import {buildArtPilot} from './artPilot';
 import {addGrass} from './grass';
 import {surface} from './materials';
@@ -21,7 +22,8 @@ export function buildFactory(scene:Scene, shadows:ShadowGenerator){
  box('ground pilot foundation',-20,-.5,15,22,1,30,earth).isVisible=false;
  box('ground pilot hall substrate',-24.25,-.5,17.5,13.5,1,25,earth,false);
  box('ground pilot road side',-5,-.5,15,8,1,30,earth);
- buildArtPilot(scene,shadows,concrete,brick,rust,sheet);
+ const clay=clayMaterial(scene);
+ buildArtPilot(scene,shadows,concrete,brick,rust,sheet,clay);
  box('ground south',-90,-.5,-157.5,40,1,35,earth);
  box('ground north',-90,-.5,25,40,1,300,earth);
  // Excavation spans x=-110..-70, z=-140..-125.
@@ -191,7 +193,7 @@ box(name+' side lintel',x+side*w/2,(h+3.5)/2,z,.5,h-3.5,6,steel);for(const offse
    const s=i%2===0?-1:1, z=cz+(rand()-.5)*(rz*2-2);
    if(Math.abs(z-cz)<5)continue;
    const x=cx+s*(rx+1+rand()*1.7),size=.10+rand()*.28;
-   const rubble=box('facade rubble',x,size*.28,z,size,size*.55,size*(.7+rand()),i%3===0?brick:concrete,false);
+   const rubble=box('facade rubble',x,size*.28,z,size,size*.55,size*(.7+rand()),i%3===0?clay:concrete,false);
    rubble.rotation.y=rand()*6.28;rubble.rotation.z=(rand()-.5)*.4;rubble.isPickable=false;
   }
  }

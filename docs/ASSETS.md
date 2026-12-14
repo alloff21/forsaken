@@ -25,3 +25,6 @@ New CC0 sources: grass_medium_01, weed_plant_02, gravel_ground_01, leafy_grass (
 Pilot x=-31..-1, z=0..30 near production southeast corner; relief mesh x=-31..-9 with flat collision foundation. Four existing photographs sampled independently with world-coordinate nonperiodic noise; custom shader not full PBR, shadow/contact approximation only. Instanced rubble and larger imported plants. Procedural sky gradient, not HDRI. No additional external assets.
 
 Pilot follow-up: initial camera faces the sample plot from the road at (-5,12). Ground relief is visual only, with existing flat collision foundation. No HDRI or full contact shadow pass yet.
+
+## V0.2.10
+Individual fired clay fragments use new procedural pore material (not masonry photo); five chipped geometry variants, physical dimensions approx 24x11x6cm before fragment scaling. Existing soil/gravel source IDs now import GL normal maps. Five road puddles share a 512 planar mirror texture; damp margins fade with vertex alpha. Water reflects selected scene geometry and procedural sky, not HDRI. Ground shader approximates wetness/specular rather than full PBR; physical floor unchanged.

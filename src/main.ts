@@ -1,5 +1,6 @@
 import './style.css';
 import {Engine,Scene,UniversalCamera,Vector3,HemisphericLight,DirectionalLight,ShadowGenerator,Color4,Color3,MeshBuilder,Ray,StandardMaterial,DynamicTexture,Texture} from '@babylonjs/core';
+import {addPuddles} from './puddles';
 import {buildFactory} from './map';
 const canvas=document.querySelector<HTMLCanvasElement>('#world')!;
 const menu=document.querySelector<HTMLElement>('#menu')!;
@@ -15,6 +16,7 @@ const skyMat=new StandardMaterial('sky gradient',scene);skyMat.backFaceCulling=f
 const skyTex=new DynamicTexture('sky colors',{width:16,height:256},scene,false,Texture.BILINEAR_SAMPLINGMODE);
 const skyCtx=skyTex.getContext(),gradient=skyCtx.createLinearGradient(0,0,0,256);
 gradient.addColorStop(0,'#506c8b');gradient.addColorStop(.42,'#9bafbd');gradient.addColorStop(.55,'#c2c9c7');gradient.addColorStop(1,'#a1a39b');skyCtx.fillStyle=gradient;skyCtx.fillRect(0,0,16,256);skyTex.update(false);skyMat.emissiveTexture=skyTex;skyMat.diffuseColor=Color3.Black();skyMat.specularColor=Color3.Black();sky.material=skyMat;
+addPuddles(scene);
 // Diagnostic switch for distinguishing texture artifacts from shadow acne.
 const groundShadows=document.querySelector<HTMLInputElement>('#ground-shadows')!;
 function updateGroundShadows(){for(const mesh of scene.meshes)if(mesh.name.startsWith('ground '))mesh.receiveShadows=groundShadows.checked;}
@@ -91,6 +93,6 @@ engine.runRenderLoop(()=>{
  camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));
  scene.render();
  document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;
- status.textContent=active?'V0.2.9 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.2.9';
+ status.textContent=active?'V0.2.10 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.2.10';
 });
 window.addEventListener('resize',()=>engine.resize());
