@@ -4,18 +4,51 @@ export function buildFactory(scene:Scene, shadows:ShadowGenerator){
  const brick=material('brick',.36,.25,.20), paint=material('faded paint',.32,.42,.38), dark=material('dark metal',.12,.15,.15);
  const concrete=material('concrete',.43,.44,.41), steel=material('steel',.24,.29,.28), rust=material('rust',.40,.23,.15), earth=material('earth',.29,.34,.25), asphalt=material('asphalt',.23,.25,.24);
  function box(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:StandardMaterial,solid=true){const o=MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;o.checkCollisions=solid;o.receiveShadows=true;if(h>0.5)shadows.addShadowCaster(o);return o;}
- box('ground',0,-.5,0,350,1,350,earth);
+ // Ground tiles surround a genuine excavation, with no overlapping top faces.
+ box('ground west',-142.5,-.5,0,65,1,350,earth);
+ box('ground east',52.5,-.5,0,245,1,350,earth);
+ box('ground south',-90,-.5,-157.5,40,1,35,earth);
+ box('ground north',-90,-.5,25,40,1,300,earth);
+ // Excavation spans x=-110..-70, z=-140..-125.
+ box('service basement floor',-90,-4.25,-132.5,40,.5,15,concrete);
+ for(const x of [-110,-70])box('retaining wall',x,-2,-132.5,.4,4,15,concrete);
+ for(const z of [-140,-125])box('retaining wall',-90,-2,z,39.6,4,.4,concrete);
+ // Ramp begins at the west edge of the excavation, descending eastward.
+ // A solid ramp and an open approach along the north edge provide access.
+ const descent=box('basement access ramp',-99,-2.14,-132.5,Math.hypot(22,4),.28,5,steel);
+ descent.rotation.z=-Math.atan2(4,22);descent.computeWorldMatrix(true);
+ box('basement ceiling',-78,-.2,-132.5,15,.4,14.4,concrete);
+ for(const z of [-139.5,-125.5])box('excavation guardrail',-90,.55,z,39.4,1.1,.12,steel);
+ for(const x of [-110,-70])box('excavation end guardrail',x,.55,-137,.12,1.1,5,steel);
+ for(const x of [-70])box('excavation end guardrail',x,.55,-128,.12,1.1,5,steel);
+ box('service cabinet',-75,-3,-136,2,2,1,paint);
+ box('service pipe',-79,-1,-138,15,.35,.35,rust,false);
+
  box('road',0,.025,0,13,.05,344,asphalt,false);box('cross road west',-89.25,.025,0,165.5,.05,13,asphalt,false);box('cross road east',89.25,.025,0,165.5,.05,13,asphalt,false);
  function hall(name:string,x:number,z:number,w:number,d:number,h:number){
  // Keep the decorative floor above the collision ground to prevent z-fighting.
  box(name+' floor',x,-.005,z,w,.05,d,concrete,false);box(name+' roof',x,h,z,w,.4,d,steel);
- for(const side of [-1,1]){for(const offset of [-1,1])box(name+' side',x+side*w/2,h/2,z+offset*(d+6)/4,.5,h,(d-6)/2,concrete);box(name+' side lintel',x+side*w/2,(h+3.5)/2,z,.5,h-3.5,6,steel);for(const offset of [-1,1])box(name+' end',x+offset*(w+6)/4,h/2,z+side*d/2,(w-6)/2,h,.5,concrete);box(name+' lintel',x,(h+3.5)/2,z+side*d/2,6,h-3.5,.5,steel);}
+ for(const side of [-1,1]){
+  const wx=x+side*w/2, bottom=h*.68-1.05, top=bottom+2.1;
+  for(const off of [-1,1]){
+   const a=off<0?-d/2:3,b=off<0?-3:d/2;
+   box(name+' lower wall',wx,bottom/2,z+(a+b)/2,.5,bottom,b-a,concrete);
+   box(name+' upper wall',wx,(top+h)/2,z+(a+b)/2,.5,h-top,b-a,concrete);
+   let cursor=a;
+   for(let t=-d/2+5;t<d/2-3;t+=8){
+    if(Math.abs(t)<5||t-1.9<a||t+1.9>b)continue;
+    if(t-1.9>cursor)box(name+' window pier',wx,(bottom+top)/2,z+(cursor+t-1.9)/2,.5,2.1,t-1.9-cursor,concrete);
+    cursor=t+1.9;
+   }
+   if(b>cursor)box(name+' window pier',wx,(bottom+top)/2,z+(cursor+b)/2,.5,2.1,b-cursor,concrete);
+  }
+box(name+' side lintel',x+side*w/2,(h+3.5)/2,z,.5,h-3.5,6,steel);for(const offset of [-1,1])box(name+' end',x+offset*(w+6)/4,h/2,z+side*d/2,(w-6)/2,h,.5,concrete);box(name+' lintel',x,(h+3.5)/2,z+side*d/2,6,h-3.5,.5,steel);}
  for(const side of [-1,1]){for(const offset of [-1,1]){box(name+' entry marker',x+offset*3.1,1.75,z+side*d/2,.12,3.5,.65,rust,false);box(name+' side entry marker',x+side*w/2,1.75,z+offset*3.1,.65,3.5,.12,rust,false);}}
  // Interior wall panels leave the central entrance routes clear.
  for(const side of [-1,1]){
   for(let t=-d/2+5;t<d/2-3;t+=8){
    if(Math.abs(t)<5)continue;
-   box(name+' window recess',x+side*(w/2+.255),h*.68,z+t,.025,2.1,3.8,dark,false);
+   if(t-1.9<-d/2||t+1.9>d/2||Math.abs(t)<4.9)continue;
    box(name+' sill',x+side*(w/2+.38),h*.68-1.08,z+t,.3,.16,4.1,steel,false);
    for(const v of [-1,1])box(name+' frame',x+side*(w/2+.28),h*.68,z+t+v*1.9,.05,2.2,.12,steel,false);
   }
@@ -73,6 +106,12 @@ export function buildFactory(scene:Scene, shadows:ShadowGenerator){
   box('wagon chassis',x,.85,125,14,.5,3.2,steel);
   box('freight wagon',x,2.45,125,13.8,2.7,3.2,rust);
   for(const off of [-1,1])box('wagon bogie',x+off*4,.45,125,2.2,.6,3,steel);
+ }
+ // Exterior details along unused yard margins.
+ for(let i=0;i<10;i++){
+  const z=-110+i*22;
+  box('yard lamp post',12,3,z,.18,6,.18,steel);
+  box('yard lamp head',12.7,5.9,z,1.5,.22,.35,paint,false);
  }
  for(let i=0;i<12;i++)box('crate',-25+(i%4)*3,.8,15+Math.floor(i/4)*4,1.6,1.6,1.6,rust);
 }
