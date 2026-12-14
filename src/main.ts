@@ -1,5 +1,5 @@
 import './style.css';
-import {Engine,Scene,UniversalCamera,Vector3,HemisphericLight,DirectionalLight,ShadowGenerator,Color4,Color3,MeshBuilder} from '@babylonjs/core';
+import {Engine,Scene,UniversalCamera,Vector3,HemisphericLight,DirectionalLight,ShadowGenerator,Color4,Color3,MeshBuilder,Ray} from '@babylonjs/core';
 import {buildFactory} from './map';
 const canvas=document.querySelector<HTMLCanvasElement>('#world')!;
 const menu=document.querySelector<HTMLElement>('#menu')!;
@@ -16,7 +16,7 @@ body.position.set(0,.85,-18);
 body.ellipsoid=new Vector3(.40,.85,.40);
 body.ellipsoidOffset=Vector3.Zero();
 camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));
-let active=false, verticalVelocity=0, grounded=false, jumpRequested=false;
+let active=false, verticalVelocity=0, grounded=false, jumpBuffer=0, groundGrace=0;
 const keys=new Set<string>();
 const quality=document.querySelector<HTMLSelectElement>('#quality')!;
 function applyQuality(){engine.setHardwareScalingLevel(Number(quality.value));}
@@ -24,7 +24,7 @@ quality.addEventListener('change',applyQuality);applyQuality();
 document.querySelector<HTMLButtonElement>('#start')!.onclick=()=>{canvas.requestPointerLock();};
 document.addEventListener('pointerlockchange',()=>{
  active=document.pointerLockElement===canvas;menu.hidden=active;
- keys.clear();jumpRequested=false;
+ keys.clear();jumpBuffer=0;
 });
 document.addEventListener('pointerlockerror',()=>{status.textContent='Не удалось захватить мышь. Повторите запуск.'});
 document.addEventListener('mousemove',e=>{
@@ -35,10 +35,10 @@ document.addEventListener('mousemove',e=>{
 window.addEventListener('keydown',e=>{
  if(!active)return;
  if(['Space','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code))e.preventDefault();
- keys.add(e.code);if(e.code==='Space'&&!e.repeat)jumpRequested=true;
+ keys.add(e.code);if(e.code==='Space'&&!e.repeat)jumpBuffer=.18;
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
-window.addEventListener('blur',()=>{keys.clear();jumpRequested=false;});
+window.addEventListener('blur',()=>{keys.clear();jumpBuffer=0;});
 const FIXED_DT=1/120;
 let accumulator=0;
 function step(dt:number){
@@ -51,16 +51,24 @@ function step(dt:number){
  const dz=(Math.cos(yaw)*forward-Math.sin(yaw)*right)/length*speed*dt;
  body.moveWithCollisions(new Vector3(dx,0,dz));
  body.computeWorldMatrix(true);
- if(jumpRequested&&grounded){verticalVelocity=6.2;grounded=false;}
- jumpRequested=false;
+ // A short downward probe makes grounding independent of tiny collision displacements.
+ const probe=new Ray(body.position.clone(),new Vector3(0,-1,0),.91);
+ const floor=scene.pickWithRay(probe,mesh=>mesh!==body&&mesh.checkCollisions);
+ const normal=floor?.getNormal(true);
+ const supported=verticalVelocity<=0&&!!floor?.hit&&!!normal&&normal.y>.55;
+ if(supported||grounded)groundGrace=.10;
+ else groundGrace=Math.max(0,groundGrace-dt);
+ if(jumpBuffer>0&&groundGrace>0){
+  verticalVelocity=6.2;grounded=false;groundGrace=0;jumpBuffer=0;
+ }else jumpBuffer=Math.max(0,jumpBuffer-dt);
  verticalVelocity=Math.max(-25,verticalVelocity-18*dt);
  const before=body.position.y, dy=verticalVelocity*dt;
  body.moveWithCollisions(new Vector3(0,dy,0));
  body.computeWorldMatrix(true);
  const actual=body.position.y-before;
- if(dy<0&&actual>dy+.0001){grounded=true;verticalVelocity=0;}
+ if(dy<0&&actual>dy+.0001){grounded=true;verticalVelocity=0;groundGrace=.10;}
  else {grounded=false;if(dy>0&&actual<dy-.0001)verticalVelocity=0;}
- if(body.position.y<-10){body.position.set(0,.85,-18);verticalVelocity=0;grounded=false;}
+ if(body.position.y<-10){body.position.set(0,.85,-18);verticalVelocity=0;grounded=false;groundGrace=0;jumpBuffer=0;}
 }
 engine.runRenderLoop(()=>{
  if(active){
@@ -70,6 +78,6 @@ engine.runRenderLoop(()=>{
  camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));
  scene.render();
  document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;
- status.textContent=active?'V0.1.2 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.1.2';
+ status.textContent=active?'V0.1.3 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.1.3';
 });
 window.addEventListener('resize',()=>engine.resize());
