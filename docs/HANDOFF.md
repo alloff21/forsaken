@@ -1,0 +1,78 @@
+# FORSAKEN — development handoff to Codex
+Snapshot: 2026-12-16. Baseline code commit: ef6458e64fad94b500da21073eb597469cec28be. Current application version V0.2.15. This document transfers available development context, not a verbatim transcript. No gameplay changes are included in this handoff.
+
+## 1. Product and approved requirements
+Russian-speaking owner; browser-based 3D FPS in the style of CS2, called FORSAKEN. Large abandoned industrial factory, approximately 350 x 350 m. Aim for realistic modern mobile/indie shooter visual quality on MacBook Air M3, target comfortable 60 FPS. Babylon.js + TypeScript + Vite; WebGL currently, WebGPU with fallback and Havok/navigation mesh planned, not implemented. Single-player: one human and nine bots, 5v5 and free-for-all/battle royale, adjustable bot difficulty (five levels planned), 18 weapons planned, visually accurate contemporary firearms. No saves; design architecture for later multiplayer. Weapons, bots and multiplayer are not implemented. Current stage is environment art and level design. Do not advance to combat before environment quality is accepted.
+Repository https://github.com/alloff21/forsaken ; deployed game https://alloff21.github.io/forsaken/ ; Pages via GitHub Actions. Only this repo is in scope. User tests releases on MacBook and provides checklists/screenshots. User explicitly requests security checks of entire code on each update.
+
+## 2. Latest feedback (V0.2.15, verbatim)
+Результаты V0.2.15:
+Подтверждено: Игра запускается без ошибок
+Не подтверждено: Трава покрывает всю необходимую территорию
+Не подтверждено: Густота травы достаточная
+Не подтверждено: Трава не появляется и не исчезает
+Подтверждено: Запорные механизмы контейнеров выглядят реалистично
+Не подтверждено: Качество текстур заметно повысилось
+Подтверждено: Новые интерьерные модели отображаются
+Подтверждено: Металлические фермы выглядят естественно
+Подтверждено: Освещение интерьеров улучшилось
+Не подтверждено: Интерьеры стали существенно реалистичнее
+Подтверждено: Предыдущие улучшения сохранились
+Подтверждено: Управление и коллизии работают
+FPS: 60
+Замечания: Трава вся исчезла. Я просил полностью переделать интерьры всех зданий и подземелья, а не добавить немного элементов. Посмотри на реренсы и переделай весь интерьер в более реалистичный, переделай - это замени все примитивы на что-то более подходящее по форме.
+
+Earlier explicit feedback: grass must populate all eligible land at start, with no popping; user wants to see performance impact. Ground should read as dense grass with irregular bare patches, not dirt with scattered blades; seamless road/soil transitions; no obvious tiling. Containers should resemble actual maritime containers, different colors and correct hardware. Wagons should have wheels, bogies, suspension, doors and realistic details. User asked whether agent can render fragments of actual game, compare to photos and reproduce reference objects accurately. Do this using browser/renderer where available, not only concept images.
+
+## 3. Next release V0.2.16 (approved, not started)
+A. Diagnose grass disappearance BEFORE increasing density again. Compare src/turf.ts and grass.ts between V0.2.14 (visible, stable, too sparse) and V0.2.15 (user reports all grass gone). Inspect shader compilation, thin instance attributes, bounding info and culling, clone enabled state, CPU/GPU resource counts, imported glTF errors, browser console. V0.2.15 changed tile size 8 to 16 m, step .25 to .20, candidate count and masks; cause not verified. Roll back only offending code or use stable alternative; ensure base grass photo layer, permanent dense low/mid foliage and taller weeds. Do not create/dispose or hide by camera distance. Standard frustum culling fine if correct. Exclude actual building footprints, roads and infrastructure; avoid unnecessarily large exclusion areas. Use bounded buffers/asset instancing, verify whole-map coverage and startup cost. Screenshot multiple outdoor locations and track FPS/p95 and memory. 60 FPS with missing vegetation is not meaningful performance headroom.
+B. Replace existing primitive interior objects across ALL buildings and basement, rather than overlay extra decorative props. Use licensed authored models, detailed modular geometry, distinct surface materials, believable equipment and proper scale. Preserve collision routes, doors, mezzanine and basement access. Remove superseded primitives.
+- Production: high industrial hall, steel lattice trusses, bridge crane with trolley/hoist, catwalks and mezzanine, lathes/machine tools, cabinets, electrical conduits, industrial tanks/pipes, worn floor, local dirt/debris/puddles and credible lighting.
+- Warehouse: realistic pallet racks with diagonal braces and stored cargo, pallets/wooden crates, worn containers, forklift/hand truck, loading bays, signage/markings, grime and open travel lanes.
+- Maintenance/rail service: real workshop equipment, tool benches/chests, mechanical spare parts, flanged curved pipe assemblies, inspection equipment, hoists; rail/wagon inspection area if layout permits safely; preserve traversability. 
+- Admin: believable partitions, door frames, office furniture, chairs, shelving/filing cabinets, electrical fittings, papers, damaged finishes. 
+- Basement: damp concrete/brick, proper service pipes with flanges and bends, valves, cable trays, switchgear, ventilation grilles, emergency lights, wet stains and puddles, niches and service clutter; preserve ramp and escape route.
+C. Containers: keep improved locks (accepted V0.2.15); refine panels, seals, hinges and paint/wear only if justified; do not regress. Wagons already improved/accepted, keep.
+D. Materials: 2K alone was not visibly better. Audit UV scale/texel density, texture sampling, normal/roughness/AO maps, actual material assignments, environment lighting, surface grime decals and nonuniform aging. Use actual photographic assets and reference comparison.
+E. Visual QA: launch local project in real browser if available, capture actual rendered screenshots at fixed viewpoints in all five interiors and outdoor spots. Compare composition, silhouette, proportions, materials, lighting, debris and geometry with references. Keep concept images explicitly labeled; never call generated image an in-game screenshot. Report missing tooling or untested areas. Add repeatable screenshot/debug camera workflow if helpful.
+F. Security: review whole codebase and dependencies, document findings and scope, run build/audit and verify deployment. No claims of comprehensive pentest unless performed.
+
+## 4. Art direction and visual references
+User provided a mobile shooter screenshot as target quality; realistic worn concrete, brick, steel, rich props, natural turf and non-obvious tiling. Three generated concept images were shown in previous chat, NOT actual game renders: abandoned production hall with overhead crane, steel trusses, skylights, mezzanine, worn machinery, wet floor, readable cover; warehouse with faded shipping containers, racks, forklift, pallets, loading bays and grime; rail workshop with detailed boxcar, wheels/suspension, workbench, spare parts and inspection trench. Original screenshots/concepts are not in this repo; user may attach them in Codex. Do not assume access. Reference descriptions here preserve intent. See docs/ASSETS.md for actual asset sources and door hardware references. Poly Haven CC0 materials and models preferred, verify license and download metadata. Gaussian Splatting explicitly rejected; retired experiment in V0.2.12.
+
+## 5. Code map (verify against live source)
+- src/main.ts: WebGL Engine, UniversalCamera following independent hidden collision body, fixed timestep 120Hz, manual pointer lock mouse .002 rad/pixel, walk 6.5 m/s, sprint 10, jump buffer .18s, ground grace .10s, jump velocity 6.2, gravity 18, collision ellipsoid .4,.85,.4, camera offset .78. Spawn (-5,.85,12), camera faces pilot near (-16,1.8,20). Preserve validated movement. Sky gradient, hemi1, sun2.4, PCF2048 shadows, fog. FPS HUD.
+- src/map.ts: 350m factory, box helper (UV scaling, materials, collision). Production center (-45,45) size 55x80x12; warehouse (52,48) 42x62x9; admin (-48,-48)32x38x7; maintenance (50,-50)38x48x8. Building entrances on sides/end centers. Mezzanine x=-62 z29..59. Basement footprint x=-110..-70 z=-140..-125, 4m deep, ramp, partial ceiling, guardrails. Road axes width13. Yard containers x90 z-80+i*9; rail line z125, six wagons. Old primitive machinery/racks/office/pumps remain in map.ts and must be replaced, not simply obscured.
+- src/materials.ts: PBR color/normal/ARM for building materials; custom terrain separately. Texture UV scaling in map.ts needs audit.
+- src/artPilot.ts: world-space custom terrain shader applied to map ground/roads and pilot; photographic soil, grass, dry, gravel, asphalt, soil/gravel normals, shared coverage DynamicTexture, noisy transitions. Pilot visual relief x=-31..-9,z0..30 on flat collision foundation. Shader approximates lighting, not full PBR/shadows.
+- src/terrainField.ts: deterministic CPU noise and coverage field.
+- src/turf.ts: procedural thin folded blades, shader and grain texture, persistent all-map thin instances. V0.2.15 grass regression suspect; verify.
+- src/grass.ts: imported Poly Haven grass_medium_01 and weed_plant_02, normalization and spatial thin instance batches, no distance-based disabling since V0.2.14.
+- src/debris.ts: beveled chipped brick meshes and procedural clay pore material; piles with irregular sizes.
+- src/puddles.ts: five irregular road puddles, shared bounded 512 planar mirror texture, alpha margins.
+- src/industrialProps.ts: containers, wagons and interior additions. Six colors, 20/40ft containers; door hardware refined V0.2.15. Wagons have eight wheels, two bogies, decorative suspension, static doors, fictional 3m track gauge. Trusses/hooks/fixtures; existing geometry not full interior overhaul.
+- src/interiorModels.ts: optional imported model groups, normalization, clones, local lights; check actual asset availability and clone/placement correctness.
+- scripts/fetch-assets.mjs: build-time download from exact HTTPS api.polyhaven.com and dl.polyhaven.org, no redirects, timeout/size, upstream hash/size, JPG/PNG magic, glTF dependency path and extension allowlists, SHA256 manifest. Main structural textures prefer 2K with 1K fallback. New optional models metal_tool_chest, hand_truck, industrial_caged_sconce, industrial_pipe_lamp; individual failure allowed. Verify CI logs/manifest, don't assume all imported.
+- index.html CSP, src/style.css, package.json, CI workflow. src/lab.ts retired stub, no SPLAT runtime.
+
+## 6. Version history and acceptance
+- V0.1.1 entrance fix; jump still broken. V0.1.2 independent collision body/fixed physics, user liked sensitivity/speed. V0.1.3 jump buffer/probe/grace and floor z-fighting fixes, user confirmed stable. Commit fadf0f58c6f9e24658b1caaf31bcd8706fe6234a.
+- V0.2.0 industrial props, mezzanine ramp, shelves, office, rail wagons, security hardening. 7/7 checks passed; no noticeable FPS drop. 08f7245f95bb0a42856013fb00066db71e9f15ca.
+- V0.2.1 true window apertures, basement, yard lamp posts. 8/8 passed. 3f1ff27670a5d545df52dd52446c9600555f7955.
+- V0.2.2 procedural 512 textures/grass; build fix ICanvasRenderingContext getImageData. 7/9, metal and vegetation failed. a6e1766d4c319414222519f15b4895384d8367c9.
+- V0.2.3 procedural rust/grass poor realism rejected. b3a74a0b869f415d5d137a5b37c3ddce1ff38cc7.
+- V0.2.4 switch to Poly Haven CC0 PBR; metadata fix 780d777bd43440c0a85ab7fb727e4c16a60c001d, build/deploy success. User saw grass stripes, flat buildings, same steel everywhere.
+- V0.2.5 facade depth and distinct metals, volumetric grass. 8/10, stripes and natural plants unconfirmed. 85192197670693d3ab346cd289440af101a02d00.
+- V0.2.6 remove ground normal/ARM, ground shadow toggle; stripes gone, grass density/realism poor. 4419b522ec8c77d8aef84e5f973c022605895a49.
+- V0.2.7 photo atlas, procedural plants; screenshots blocky leaves and repeating ground. 0482f7c41aae1487cb1b78f4c7724690bcf6b9b9.
+- V0.2.8 glTF plants, four photos, sparse rubble; user saw little improvement. 23ccbfd64bad6ab7c914a3d72bf8c4680a7a680a.
+- V0.2.9 pilot terrain/noise/relief, debris; user disliked rectangular dirt boundary and brick wall texture on fragments; wanted puddles. f4156fedc617a7bf53f9564ca0637c6a2f7cbf22.
+- V0.2.10 individual clay fragments and puddles; user liked puddles/debris improvements, wanted chaotic pile sizes, blurred transitions, no repeating ground, realistic dense vegetation. 06f9fc50933ef1d1c041b9cea6d3cc4f793d2575.
+- V0.2.11 local SPLAT lab, abandoned by user. d1f0355afea1adfbe94118b9caff696b4ebca681.
+- V0.2.12 unified terrain, noisy asphalt transitions, turf, variable debris. 9/10 tests; ground not grass with bare patches, blades looked drawn and too sparse. 44abc6e94f68c41f0aced0452cca6947dc804823.
+- V0.2.13 dense narrow folded turf, shared mask. User says ground improved, grass pops in/out. Requested permanent whole-map grass, containers, wagons, interiors. 065a82401c5284d0c83df6907b384aa1454f0dc6.
+- V0.2.14 static full-map grass (16 candidates/m²), detailed containers and wagons, interior props. User confirmed 60 FPS, no popping, transport better, entrances and puddles fine; coverage/density, lock gear and interiors failed. 2b9a45bb6a360307ff15c961ec2d9cf9c4a87171.
+- V0.2.15 25 candidates/m², larger tiles, lock gear, 2K textures, optional imported assets, trusses, lights. Latest feedback above. ef6458e64fad94b500da21073eb597469cec28be.
+
+## 7. Build and safety
+Run npm install --ignore-scripts (until lockfile available), npm run assets, npm run build, npm audit --audit-level=high; npm run dev binds loopback. Inspect workflow for exact commands. Preserve CSP same-origin runtime, least privilege and pinned actions, no runtime third-party calls. Remaining debt: lockfile/npm ci, independent reviewed asset hash pins (upstream MD5 is not independent), verify deploy action pin, decoded asset complexity limits, full security audit and browser security tests. GitHub Pages meta CSP cannot enforce frame-ancestors. Future multiplayer must be server-authoritative; no secrets or trust in client. No pentest completed. Report real test outputs.
