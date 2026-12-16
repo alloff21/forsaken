@@ -1,3 +1,5 @@
+import {controls} from './interface';
+import {viewmodel} from './viewmodel';
 import {createArena} from './arena';
 import {Round,clock,victorySeconds} from './round';
 import {createPatrol} from './patrol';
@@ -49,13 +51,28 @@ level.value='normal';
 let current:SessionConfig|null=null;
 let traffic:ReturnType<typeof patrol.start>=null;
 let round:Round|null=null;
-const arena=createArena(scene,camera);
+const ui=controls(scene),hands=viewmodel(scene,camera);
+const arena=createArena(scene,camera,hands.pulse);
+let low=0,lean=0,toggled=false;
+function view(){
+ camera.position.copyFrom(body.position).y+=.78-low*.44;
+ camera.rotation.z=lean*.105;
+ if(Math.abs(lean)>.005){
+  const dir=new Vector3(Math.cos(camera.rotation.y)*Math.sign(lean),0,-Math.sin(camera.rotation.y)*Math.sign(lean));
+  const reach=.26*Math.abs(lean);
+  if(!scene.pickWithRay(new Ray(camera.position,dir,reach+.05),m=>m.checkCollisions,true)?.hit)camera.position.addInPlace(dir.scale(reach));
+ }
+}
 let game:ReturnType<typeof arena.start>|null=null;
 let held=false,clicked=false;
 document.addEventListener('mousedown',e=>{
- if(active&&e.button===0&&round?.phase==='playing')held=clicked=true;
+ if(!active)return;
+ const busy=ui.busy;
+ ui.click(e.button,true);
+ if(!busy&&e.button===0&&round?.phase==='playing')held=clicked=true;
 });
-document.addEventListener('mouseup',e=>{if(e.button===0)held=false;});
+document.addEventListener('mouseup',e=>{ui.click(e.button,false);if(e.button===0)held=false;});
+canvas.oncontextmenu=e=>e.preventDefault();
 const timer=document.getElementById('timer')!;
 const ready=document.getElementById('ready')!;
 const count=document.getElementById('count')!;
@@ -101,6 +118,7 @@ function lockFailed(){
  error.textContent='Не удалось захватить мышь. Нажмите кнопку ещё раз.';
 }
 function enter(){
+ hands.audioStart();
  error.textContent='';
  canvas.requestPointerLock()?.catch(lockFailed);
 }
@@ -122,7 +140,9 @@ document.addEventListener('pointerlockchange',()=>{
   round=current?new Round():null;
   results.hidden=true;setup.hidden=false;
   traffic=patrol.start(current);
-  game=current&&traffic?arena.start(current,traffic):null;
+  const inv=ui.reset(current,traffic);
+  toggled=false;low=lean=0;body.ellipsoid.y=.85;body.ellipsoidOffset.y=0;
+  game=current&&traffic?arena.start(current,traffic,inv):null;
   const point=current?spawn(current):{x:-5,z:12,yaw:Math.atan2(-11,8)};
   body.position.set(point.x,.85,point.z);body.computeWorldMatrix(true);
   camera.rotation.set(0,point.yaw,0);
@@ -134,7 +154,7 @@ document.addEventListener('pointerlockchange',()=>{
  }
  if(active)round?.resume(performance.now());
  else{
-  arena.hide();
+  arena.hide();ui.hide();hands.hide();
   round?.pause(performance.now());
   ready.hidden=timer.hidden=true;
   if(round?.phase==='finished'){
@@ -153,18 +173,28 @@ document.addEventListener('pointerlockerror',lockFailed);
 document.addEventListener('mousemove',e=>{
  if(!active)return;
  if(!Number.isFinite(e.movementX)||!Number.isFinite(e.movementY))return;
+ if(ui.mouse(e.movementX,e.movementY))return;
  camera.rotation.y+=e.movementX*.002;
  camera.rotation.x=Math.max(-1.45,Math.min(1.45,camera.rotation.x+e.movementY*.002));
 });
 window.addEventListener('keydown',e=>{
  if(!active)return;
- if(['Space','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code))e.preventDefault();
- if(round?.phase==='ready'&&e.code==='Space')return;
- if(!['Space','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code))return;
- keys.add(e.code);if(e.code==='Space'&&!e.repeat)jumpBuffer=.18;
+ if(e.metaKey||e.altKey)return;
+ const move=['Space','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','ControlLeft','ControlRight','KeyQ','KeyE'];
+ if(!move.includes(e.code)&&!['Tab','KeyV','KeyB','KeyM','KeyF','KeyR','KeyC','Enter'].includes(e.code)&&!/^Digit[1-6]$|^Arrow/.test(e.code))return;
+ e.preventDefault();
+ if(e.repeat)return;
+ ui.key(e.code,true,body.position);
+ if(ui.busy){held=clicked=false;keys.clear();jumpBuffer=0;return;}
+ if(e.code==='KeyC')toggled=!toggled;
+ if(!move.includes(e.code))return;
+ keys.add(e.code);if(e.code==='Space'&&round?.phase!=='ready')jumpBuffer=.18;
 });
-window.addEventListener('keyup',e=>keys.delete(e.code));
-window.addEventListener('blur',()=>{held=clicked=false;keys.clear();jumpBuffer=0;});
+window.addEventListener('keyup',e=>{
+ keys.delete(e.code);
+ if(active)ui.key(e.code,false,body.position);
+});
+window.addEventListener('blur',()=>{held=clicked=false;keys.clear();jumpBuffer=0;ui.close();});
 const FIXED_DT=1/120;
 // Babylon leaves a small clearance above a surface after a collision.
 const FLOOR_CLEARANCE=Engine.CollisionsEpsilon*10*body.ellipsoid.y+1e-5;
@@ -175,10 +205,18 @@ function step(dt:number){
   return;
  }
  const yaw=camera.rotation.y;
+ const crouch=toggled||keys.has('ControlLeft')||keys.has('ControlRight');
+ const target=Number(crouch);
+ if(low!==target){
+  const blocked=!crouch&&scene.pickWithRay(new Ray(body.position,Vector3.Up(),.91),m=>m.checkCollisions,true)?.hit;
+  if(!blocked)low=Math.max(0,Math.min(1,low+(crouch?1:-1)*dt*6));
+  body.ellipsoid.y=.85-.21*low;body.ellipsoidOffset.y=-.21*low;
+ }
+ lean+=(Number(keys.has('KeyE'))-Number(keys.has('KeyQ'))-lean)*dt*13;
  const forward=Number(keys.has('KeyW'))-Number(keys.has('KeyS'));
  const right=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
  const length=Math.hypot(forward,right)||1;
- const speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?10:6.5;
+ const speed=low>.05?3:keys.has('ShiftLeft')||keys.has('ShiftRight')?10:6.5;
  const dx=(Math.sin(yaw)*forward+Math.cos(yaw)*right)/length*speed*dt;
  const dz=(Math.cos(yaw)*forward-Math.sin(yaw)*right)/length*speed*dt;
  const horizontal=new Vector3(dx,0,dz);
@@ -200,7 +238,7 @@ function step(dt:number){
  }else jumpBuffer=Math.max(0,jumpBuffer-dt);
  // Reapplying gravity across this gap made the camera bounce every four ticks.
  // Probe after horizontal movement so slopes and ledges still use the solver.
- if(grounded&&supported&&normal.y>.99999&&Math.abs(floor.distance-body.ellipsoid.y)<=FLOOR_CLEARANCE)return;
+ if(grounded&&supported&&normal.y>.99999&&Math.abs(floor.distance-.85)<=FLOOR_CLEARANCE)return;
  verticalVelocity=Math.max(-25,verticalVelocity-18*dt);
  const before=body.position.y, dy=verticalVelocity*dt;
  body.moveWithCollisions(new Vector3(0,dy,0));
@@ -225,13 +263,16 @@ engine.runRenderLoop(()=>{
   }
  }
  if(active){
-  const dt=round?round.advance(performance.now()):engine.getDeltaTime()/1000;
+  const dt=round?round.advance(now):engine.getDeltaTime()/1000;
   accumulator+=Math.min(dt,.05);
   while(accumulator>=FIXED_DT){step(FIXED_DT);accumulator-=FIXED_DT;}
+  view();
   if(round&&traffic&&game){
-   camera.position.copyFrom(body.position).y+=.78;
-   patrol.update(traffic,body.position,camera.rotation.y);
-   if(round.phase==='playing'&&game.update(dt,body.position,held||clicked))round.finish();
+   const alive=traffic.players[0].hp>0;
+   patrol.update(traffic,body.position,camera.rotation.y,dt,low,lean);
+   if(alive&&!ui.busy)hands.update(ui.inv,Math.min(.05,dt),ui.zoom,['KeyW','KeyS','KeyA','KeyD'].some(k=>keys.has(k)));
+   else hands.hide();
+   if(round.phase==='playing'&&game.update(dt,body.position,!ui.busy&&(held||clicked),low))round.finish();
    clicked=false;
 
    ready.hidden=round.phase!=='ready';
@@ -246,11 +287,12 @@ engine.runRenderLoop(()=>{
     document.exitPointerLock();
    }
   }
+  ui.tick(body.position,camera.rotation.y,dt);
  }else accumulator=0;
  if(traffic&&(active||round?.phase==='finished'))patrol.falls(traffic,frameTime);
- if(!traffic)camera.position.copyFrom(body.position).y+=.78;
+
  scene.render();
  document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;
- status.textContent=active?'V0.5.0 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.5.0';
+ status.textContent=active?'V0.5.7 · '+(low>.5?'Присед':keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.5.7';
 });
 window.addEventListener('resize',()=>engine.resize());

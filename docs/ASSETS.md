@@ -59,3 +59,7 @@ New Poly Haven CC0 assets, https://polyhaven.com/license. Resolve IDs at https:/
 
 ## V0.3.0
 The articulated training figures in src/patrol.ts use original procedural meshes and simple local materials. No new external models, textures or runtime services.
+
+## V0.5.7
+
+The articulated figures, joint profiles, fabric atlases, carried props, first-person equipment, supply boxes, map and synthesized effects are original procedural work in this repository. No third-party character or equipment files were imported. The release gallery contains Chromium captures of FORSAKEN including the previously documented self-hosted CC0 environment assets. The private visual references are excluded.

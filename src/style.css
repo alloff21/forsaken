@@ -46,3 +46,25 @@ dd{margin:4px 0 0;color:#ffc16a;font:bold 28px monospace}
 #score{font:15px/1.5 monospace;color:#ffc16a}
 #victory{position:fixed;top:15%;width:100%;text-align:center;pointer-events:none;color:#ffd18a;text-transform:uppercase;font:bold clamp(28px,5vw,56px) system-ui;letter-spacing:.13em;background:linear-gradient(90deg,transparent,#0b1014db,transparent);padding:14px 0}
 #returnTime{display:block;color:white;font:14px/2 monospace;letter-spacing:.06em;text-transform:none}
+#overlay,#loadout,#supply,#message{position:fixed;pointer-events:none;background:#0b1419eb;color:#ffcc84;font:14px/1.5 monospace;padding:10px 14px;border-top:2px solid #ffc16a}
+#loadout{bottom:82px;right:20px}
+#supply,#message{left:50%;transform:translateX(-50%);top:65%}
+#message{top:22%}
+#overlay{top:50%;left:50%;transform:translate(-50%,-50%);width:min(540px,97vw);text-align:center;max-height:98vh;overflow:auto;box-shadow:0 12px 55px #0006}
+#heading{font:bold 20px system-ui;margin:4px 0 12px;text-transform:uppercase;letter-spacing:.06em}
+#hint{margin:12px auto 0;font-size:12px;color:#cad3d1}
+#items>div{background:#263439;color:#f5f4ed;padding:8px;margin:4px;white-space:pre-wrap}
+#items .chosen{background:#ffbf67;color:#141818}
+#items.order{height:min(320px,58vh);position:relative;background:radial-gradient(circle,#f9c16e 0 3px,#141e23 4px 17%,#496267 17.5% 18%,transparent 18.5%)}
+#items.order>div{position:absolute;transform:translate(-50%,-50%);margin:0;font:600 clamp(10px,2vw,14px) system-ui;white-space:nowrap}
+.order>div:nth-child(1){left:50%;top:10%}.order>div:nth-child(2){left:80%;top:38%}.order>div:nth-child(3){left:70%;top:79%}.order>div:nth-child(4){left:30%;top:79%}.order>div:nth-child(5){left:20%;top:38%}
+#plan{width:min(100%,70vh);display:block;margin:auto}
+#items.board>div{padding:4px}
+details p{font-size:14px;line-height:1.75;color:#cbd6d1}
+@media(max-height:540px){#items.board>div{padding:0}#loadout{font-size:11px;bottom:67px}#items>div{padding:4px}}
+#vitals{left:18px;transform:none;bottom:18px;font-size:14px}
+#loadout{top:18px;bottom:auto;right:18px;font-size:13px;border-top:0;border-right:3px solid #ffc16a}
+#overlay{z-index:5}
+body:has(#overlay:not([hidden])) :is(#vitals,#hud,#timer,#cross,#message,#notice,#loadout,#supply){visibility:hidden}
+@media(max-width:850px){#loadout{top:110px;left:18px;right:auto;border-left:3px solid #ffc16a;border-right:0;font-size:11px}#vitals{font-size:12px;padding:8px;left:10px}}
+@media(max-width:620px){#loadout{top:90px;left:10px}}

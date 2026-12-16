@@ -1,6 +1,7 @@
+import {uniforms} from './uniform';
 import {factoryGrid,navigate} from './navigation';
 import {Ray,Vector3,Color3,DynamicTexture,MeshBuilder,Scene,ShadowGenerator,StandardMaterial,TransformNode} from '@babylonjs/core';
-import {createTraffic,type Zone,type SessionConfig} from './session';
+import {createTraffic,type SessionConfig} from './session';
 
 type Traffic=ReturnType<typeof createTraffic>;
 export function createPatrol(scene:Scene,shadows:ShadowGenerator){
@@ -10,10 +11,7 @@ export function createPatrol(scene:Scene,shadows:ShadowGenerator){
   m.specularColor=new Color3(.07,.07,.07);
   return m;
  }
- const boots=fabric('rubber','#20262a'),cloth=fabric('workwear','#424b50');
- const trim=fabric('reflector','#eedfc1');
- const blue=fabric('blue jacket','#368ac1'),orange=fabric('amber jacket','#d27532');
- const neutral=fabric('olive jacket','#848851');
+ const tailor=uniforms(scene,shadows);
  // Custom road shader does not sample the dynamic shadow map.
  const falloff=new DynamicTexture('boot contact',64,scene,false);
  const ctx=falloff.getContext();
@@ -32,36 +30,36 @@ export function createPatrol(scene:Scene,shadows:ShadowGenerator){
    pivot.parent=parent;pivot.position.set(x,y,z);
    return pivot;
   }
-  function part(zone:Zone,parent:TransformNode,y:number,w:number,h:number,d:number,mat:StandardMaterial,z=0){
-   const mesh=MeshBuilder.CreateSphere('uniform',{segments:4,diameterX:w,diameterY:h,diameterZ:d},scene);
-   mesh.parent=parent;mesh.position.set(0,y,z);mesh.material=mat;
-   mesh.metadata={actor:index,zone};
-   mesh.isPickable=false;mesh.receiveShadows=true;
-   shadows.addShadowCaster(mesh);
-   return mesh;
-  }
-  const trunk=joint(root,.0,.91);
-  part('abdomen',trunk,.04,.39,.29,.28,cloth);
-  const coat=part('chest',trunk,.33,.47,.65,.31,neutral);
-  part('abdomen',trunk,.16,.43,.09,.3,boots);
-  part('chest',trunk,.46,.452,.083,.301,trim);
-  part('head',trunk,.725,.23,.31,.25,boots);
-  const helmet=part('head',trunk,.81,.276,.19,.31,neutral);
-  part('head',trunk,.736,.245,.07,.15,cloth,.075);
+  const suit=tailor(index);
+  const trunk=joint(root,0,.91);
+  suit.torso(trunk);
   const limbs=[-1,1].map(side=>{
    const hip=joint(trunk,side*.102,0);
-   part('leg',hip,-.196,.19,.50,.215,cloth);
    const knee=joint(hip,0,-.415);
-   part('leg',knee,-.18,.15,.46,.173,cloth);
-   part('leg',knee,-.388,.166,.149,.303,boots,.048);
-   const shoulder=joint(trunk,side*.24,.535);
-   const sleeve=part('arm',shoulder,-.13,.151,.407,.18,neutral);
+   const shoulder=joint(trunk,side*.232,.505);
    const elbow=joint(shoulder,0,-.306);
-   elbow.rotation.x=-.48;
-   part('arm',elbow,-.135,.121,.34,.14,cloth);
-   part('arm',elbow,-.315,.11,.17,.126,boots);
-   return {side,hip,knee,shoulder,sleeve};
+   suit.limb(side,hip,knee,shoulder,elbow);
+   return {side,hip,knee,shoulder,elbow};
   });
+  let duck=0;
+  function stance(low:number,motion:number,stride:number,run:boolean,engaged=false){
+   duck=low;
+   const swing=motion*Math.sin(stride);
+   trunk.position.y=.91-.024*swing*swing-.415*duck;
+   trunk.rotation.x=.22*duck+(run ? .13:.025)*motion;
+   trunk.rotation.y=.095*motion*Math.cos(stride);
+   trunk.position.z=-.12*duck;
+   for(const {side,hip,knee,shoulder,elbow} of limbs){
+    const lift=Math.max(0,side*Math.cos(stride))*motion;
+    hip.rotation.x=-(run ? .65:.42)*side*swing-.36*lift-1.28*duck;
+    knee.rotation.x=.045+(run?1.12:.72)*lift+2.03*duck;
+    const ready=engaged||side===1;
+    shoulder.rotation.x=ready ? -.38+.12*swing-.18*duck:.35*side*swing-.16;
+    shoulder.rotation.z=ready?-.1*side:side*.09;
+    elbow.rotation.y=ready?-.33*side:0;
+    elbow.rotation.x=engaged?-1.46:ready?-1.03:run?-1.24:-.7;
+   }
+  }
   const meshes=root.getChildMeshes();
   let fall:number|null=null,drop=0;
   root.setEnabled(false);
@@ -75,11 +73,11 @@ export function createPatrol(scene:Scene,shadows:ShadowGenerator){
     for(const {hip,knee,shoulder} of limbs){
      hip.rotation.setAll(0);knee.rotation.setAll(0);shoulder.rotation.setAll(0);
     }
-    const material=team==='ct'?blue:team==='t'?orange:neutral;
-    coat.material=helmet.material=material;
-    for(const limb of limbs)limb.sleeve.material=material;
+    stance(0,0,0,false);
+    suit.dress(team);
    },
-   follow(position:Vector3,yaw:number){
+   follow(position:Vector3,yaw:number,low:number,lean:number){
+    stance(low,0,0,false);trunk.rotation.z=-lean*.23;
     root.position.copyFrom(position).y-=.85;
     root.rotation.y=yaw;
    },
@@ -100,33 +98,26 @@ export function createPatrol(scene:Scene,shadows:ShadowGenerator){
     const t=fall*fall*(3-2*fall);
     const bend=Math.sin(Math.PI*t);
     const lean=t*Math.PI/2;
-    trunk.position.set(0,.16+.75*Math.cos(lean)-.1*bend,-.79*Math.sin(lean));
+    trunk.position.set(0,.19+(.72-.415*duck)*Math.cos(lean)-.1*bend,-.79*Math.sin(lean));
     trunk.rotation.set(-lean,0,0);
     contact.position.z=trunk.position.z;
     contact.scaling.z=1+1.4*t;
-    for(const {side,hip,knee,shoulder} of limbs){
+    for(const {side,hip,knee,shoulder,elbow} of limbs){
      hip.rotation.set(-.58*bend-.11*t,0,side*.15*t);
      knee.rotation.x=.92*bend+.17*t;
-     shoulder.rotation.set(.16*t,0,side*(.66+.08*side)*t);
+     elbow.rotation.x=-.19*t;elbow.rotation.y=0;
+     shoulder.rotation.set(.08*t,0,side*(.66+.08*side)*t);
     }
    },
-   update(bot:Traffic['bots'][number]){
+   update(bot:Traffic['bots'][number],dt=0){
 
     if(!bot.member.hp)return;
     const {x,z,yaw,travel}=bot.pose;
-    root.position.set(x,.05,z);
-    root.rotation.y=bot.facing??yaw;
-    const stride=travel*4.3+index;
-    const motion=Number(bot.walking);
-    trunk.position.y=.91-.032*motion*Math.sin(stride)**2;
-    trunk.rotation.y=.095*motion*Math.cos(stride);
-    for(const {side,hip,knee,shoulder} of limbs){
-     const swing=motion*side*Math.sin(stride);
-     const lift=Math.max(0,motion*side*Math.cos(stride));
-     hip.rotation.x=-.4*swing-.32*lift;
-     knee.rotation.x=.06+.7*lift;
-     shoulder.rotation.x=.37*swing;
-    }
+    root.position.set(x,bot.ground+(Math.min(Math.abs(x),Math.abs(z))<6.5 ? .05:.02),z);
+    const facing=bot.facing??yaw,delta=facing-root.rotation.y;
+    root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(dt?Math.min(1,dt*14):1);
+    const low=bot.target>=0&&!bot.walking&&index%2===0?1:0;
+    stance(duck+(low-duck)*Math.min(1,dt*7),Number(bot.walking),travel*4.3+index,bot.running,bot.target>=0);
    }
   };
  }
@@ -159,9 +150,9 @@ export function createPatrol(scene:Scene,shadows:ShadowGenerator){
   }
   return traffic;
  }
- return {start,update(traffic:Traffic,position:Vector3,yaw:number){
-  if(traffic.players[0].hp)actors[0].follow(position,yaw);
-  for(const bot of traffic.bots)actors[bot.index].update(bot);
+ return {start,update(traffic:Traffic,position:Vector3,yaw:number,dt:number,low:number,lean:number){
+  if(traffic.players[0].hp)actors[0].follow(position,yaw,low,lean);
+  for(const bot of traffic.bots)actors[bot.index].update(bot,dt);
  },falls(traffic:Traffic,dt:number){
   for(const [i,p] of traffic.players.entries())if(!p.hp)actors[i].collapse(dt);
  }};

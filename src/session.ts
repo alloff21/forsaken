@@ -1,3 +1,4 @@
+import type {Order} from './orders';
 export type Mode = 'team' | 'royale';
 export type Difficulty = 'beginner'|'easy'|'normal'|'hard'|'expert';
 export interface SessionConfig { mode: Mode; difficulty: Difficulty; side: 'ct'|'t'; }
@@ -48,11 +49,11 @@ function overlapsHeight(player:Position){
 export function createTraffic(config:SessionConfig){
  const players=roster(config);
  const bots=players.slice(1).map((member,i)=>({
-  member,index:i+1,target:-1,speed:speeds[config.difficulty],time:0,pose:patrol(config,i+1,0),walking:true,facing:null as number|null
+  member,index:i+1,target:-1,speed:speeds[config.difficulty],time:0,pose:patrol(config,i+1,0),walking:true,ground:0,running:false,facing:null as number|null
  }));
  function move(player:Position,delta:{x:number;z:number}){
-  if(!overlapsHeight(player))return;
-  for(const {pose,member} of bots){
+  for(const {pose,member,ground} of bots){
+   if(player.y-.85>=ground+1.87||player.y+.85<=ground+.05)continue;
    if(!member.hp)continue;
    const x=player.x-pose.x,z=player.z-pose.z;
    const distance=Math.hypot(x,z);
@@ -78,7 +79,8 @@ export function createTraffic(config:SessionConfig){
    bot.pose=next;
   }
  }
- return {players,bots,move,advance};
+ const order:Order={kind:4,point:{x:0,z:0},serial:0};
+ return {players,bots,move,advance,order};
 }
 
 export const damageByZone={head:100,chest:40,abdomen:30,leg:20,arm:15};

@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self' blob:"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FORSAKEN • V0.5.0</title></head><body>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self' blob:"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/mark.svg"><title>FORSAKEN • V0.5.7</title></head><body>
 <canvas id="world"></canvas>
 <div id="hud" hidden><span id="fps"></span><span id="status"></span><span id="match"></span></div>
 <div id="damage" hidden></div>
@@ -8,9 +8,15 @@
 <div id="victory" hidden>Победа<small id="returnTime"></small></div>
 <div id="timer" hidden></div>
 <div id="ready" hidden>Подготовка<strong id="count"></strong></div>
+<div id="loadout" hidden></div>
+<div id="supply" hidden>F · Аптечка +40 HP</div><div id="message" hidden></div>
+<section id="overlay" hidden>
+ <h2 id="heading"></h2><canvas width="700" height="700" id="plan" hidden></canvas>
+ <div id="items"></div><p id="hint"></p>
+</section>
 <section id="menu">
  <div class="panel">
-  <header>ЗАВОД &nbsp; / &nbsp; 01 <span>V0.5.0</span></header>
+  <header>ЗАВОД &nbsp; / &nbsp; 01 <span>V0.5.7</span></header>
   <h1>FORSAKEN</h1>
   <button id="resume" hidden>Продолжить</button>
   <section id="results" hidden>
@@ -31,6 +37,9 @@
    <p id="description" aria-live="polite"></p>
    <button id="start">Начать тренировку</button>
   </fieldset>
+  <details><summary>Управление и команды</summary>
+   <p>ЛКМ · импульс   /   ПКМ · приближение<br>R · заряд   /   B · экипировка   /   1–6 · выбор<br>Ctrl · присесть   /   C · сменить стойку<br>Q и E · наклоны   /   F · аптечка<br>Tab · участники   /   M · карта и метка<br>V · удерживайте для команды отряду</p>
+  </details>
   <details><summary>Графика</summary>
    <label>Качество<select id="quality"><option value="1.25">Apple Silicon</option><option value="1.6">Низкая</option><option value="1">Высокая</option></select></label>
    <label>Тени на грунте<input id="ground-shadows" type="checkbox" checked></label>
