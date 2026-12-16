@@ -7,3 +7,14 @@ export function coverage(x:number,z:number){
  const broad=noise(x*.065,z*.065)*.78+noise(x*.24+19,z*.24)*.22;
  return path*smooth((broad-.12)/.29);
 }
+
+const exclusions=[
+ [-45,45,28,40.5],[52,48,21.5,31.5],[-48,-48,16.5,19.5],[50,-50,19.5,24.5],
+ [-90,-132.5,20.5,8],[90,-49,7,36],[-15,125,106,2.6]
+];
+export function plantable(x:number,z:number){
+ if(Math.max(Math.abs(x),Math.abs(z))>=173.5||Math.min(Math.abs(x),Math.abs(z))<6.9)return false;
+ for(const [cx,cz,w,d] of exclusions)if(Math.abs(x-cx)<w&&Math.abs(z-cz)<d)return false;
+ for(let i=0;i<5;i++)if((x+100)**2+(z+65-15*i)**2<19)return false;
+ return true;
+}

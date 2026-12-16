@@ -1,5 +1,5 @@
 # FORSAKEN
-Browser-based industrial FPS in development, currently environment-art prototype V0.2.15.
+Browser-based industrial FPS in development, currently environment-art prototype V0.2.16.
 - [Play](https://alloff21.github.io/forsaken/)
 - [Agent instructions](AGENTS.md)
 - [Development handoff / latest user feedback](docs/HANDOFF.md)

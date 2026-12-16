@@ -40,3 +40,13 @@ Static full-map vegetation test: 25cm candidate spacing (16 tufts/m² before mas
 
 ## V0.2.15
 V0.2.14 user confirmed 60 FPS and persistent grass; insufficient density and coverage, container lock fidelity and interiors remain open. Full-map static 20cm grid, expanded grass mask and 12 blades per tuft. Container gear references: https://gavanasia.com/en/product/container-parts/container-door-locking-set-lg2566/ and https://www.conpargroup.co.uk/doorset.html . New CC0 optional models: https://polyhaven.com/a/metal_tool_chest , https://polyhaven.com/a/hand_truck , https://polyhaven.com/a/industrial_caged_sconce , https://polyhaven.com/a/industrial_pipe_lamp . Model imports validated at build time; availability not guaranteed until CI. Main architectural materials prefer 2K maps. Open lattice trusses, crane hooks, six localized practical lights. No actual rendered comparison or visual validation yet. Container doors remain static.
+
+## V0.2.16
+Poly Haven CC0, https://polyhaven.com/license. Resolve each ID at https://polyhaven.com/a/ followed by the ID. Separate concrete_wall_006, concrete_floor_worn_02 and wooden_rough_planks photographs with GL normals and ARM maps. UV spans are 4.8 m for wall concrete, 5 m for floor and 3 m for timber. The second floor UV channel carries traffic and oil marks.
+
+Additional local 1K glTF models from the same source:
+- Office furniture and stationery — metal_office_desk, painted_wooden_chair_01, office_notepads, wooden_bookshelf_worn, drawer_cabinet, desk_lamp_arm_01.
+- Storage — wooden_crate_01, industrial_storage_cart, plastic_crate_01.
+- Equipment — portable_welding_cart, rusted_wheel_rim_01, portable_generator, tool_cart, metal_stool_01, metal_toolbox, industrial_microscope.
+
+The meadow uses an original procedurally drawn cutout atlas and the two existing scanned plant species. The lathe, pump assemblies, storage racks, service panels and pipework are original modular geometry. User references are excluded from the build and repository.

@@ -1,3 +1,4 @@
+import {surface} from './materials';
 import {Scene,Mesh,MeshBuilder,Material,PBRMaterial,StandardMaterial,Color3,Vector3,Quaternion,ShadowGenerator,DynamicTexture,Texture} from '@babylonjs/core';
 type B=(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:Material,solid?:boolean)=>Mesh;
 export function industrialProps(scene:Scene,shadows:ShadowGenerator,box:B,metal:Material,rust:Material,rail:Material,concrete:Material){
@@ -6,10 +7,10 @@ export function industrialProps(scene:Scene,shadows:ShadowGenerator,box:B,metal:
  if(rust instanceof PBRMaterial){m.albedoTexture=rust.albedoTexture;m.bumpTexture=rust.bumpTexture;}return m;});
  const dark=new StandardMaterial('chassis steel',scene);dark.diffuseColor=new Color3(.13,.14,.13);dark.specularColor=new Color3(.18,.18,.18);
  const yellow=new StandardMaterial('industrial safety yellow',scene);yellow.diffuseColor=new Color3(.72,.49,.09);
- const wood=new StandardMaterial('aged pallet timber',scene);wood.diffuseColor=new Color3(.28,.20,.13);
+ const wood=surface(scene,'timber',Color3.White());
  const lamp=new StandardMaterial('lamp glass',scene);lamp.diffuseColor=new Color3(.83,.78,.62);lamp.emissiveColor=new Color3(.68,.57,.37);
  function cyl(name:string,x:number,y:number,z:number,d:number,h:number,m:Material,axis='y'){
-  const o=MeshBuilder.CreateCylinder(name,{diameter:d,height:h,tessellation:12},scene);o.position.set(x,y,z);o.material=m;o.isPickable=false;
+  const o=MeshBuilder.CreateCylinder(name,{diameter:d,height:h,tessellation:d>.6?24:12},scene);o.position.set(x,y,z);o.material=m;o.isPickable=false;
   if(axis==='z')o.rotation.x=Math.PI/2;if(axis==='x')o.rotation.z=Math.PI/2;return o;
  }
  function batch(name:string,parts:Mesh[]){
@@ -17,13 +18,24 @@ export function industrialProps(scene:Scene,shadows:ShadowGenerator,box:B,metal:
   for(const [m,a] of groups){const out=Mesh.MergeMeshes(a,true,true);if(out){out.name=name;out.material=m;out.checkCollisions=false;out.isPickable=false;out.receiveShadows=true;}}
  }
  function label(text:string,x:number,y:number,z:number,w:number,h:number,rot=0){
-  const t=new DynamicTexture('transport stencil '+text,{width:512,height:128},scene,true,Texture.TRILINEAR_SAMPLINGMODE);const c=t.getContext();c.clearRect(0,0,512,128);c.fillStyle='#ded9c8';c.font='bold 54px monospace';c.fillText(text,15,68);c.font='24px monospace';c.fillText('MAX GROSS / TARE',15,108);t.update(false);t.hasAlpha=true;
+  const t=new DynamicTexture('transport stencil '+text,{width:512,height:128},scene,true,Texture.TRILINEAR_SAMPLINGMODE);const c=t.getContext();c.clearRect(0,0,512,128);c.fillStyle='#ded9c8';c.font='bold 54px monospace';c.fillText(text,15,68);c.font='24px monospace';c.fillText('MAX GROSS / TARE',15,108);t.update(true);t.hasAlpha=true;
   const m=new StandardMaterial('stencil '+text,scene);m.diffuseTexture=t;m.useAlphaFromDiffuseTexture=true;m.specularColor=Color3.Black();m.backFaceCulling=false;
   const p=MeshBuilder.CreatePlane('transport lettering',{width:w,height:h},scene);p.position.set(x,y,z);p.rotation.y=rot;p.material=m;p.isPickable=false;
  }
  function container(x:number,z:number,i:number,length=12.19,y=0){
   const h=2.59,d=2.44,m=palette[i%6],a:Mesh[]=[];
   const doorX=x+length/2;
+  // Soft contact under heavy equipment. No extra light or collision mesh.
+  const ao=new DynamicTexture('contact falloff',128,scene,false);
+  const ctx=ao.getContext();
+  for(let i=0;i<30;i++){
+   ctx.fillStyle='rgba(16,12,8,.032)';
+   ctx.fillRect(i,i,128-2*i,128-2*i);
+  }
+  ao.update();ao.hasAlpha=true;
+  const shade=new StandardMaterial('floor contact',scene);
+  shade.diffuseTexture=ao;shade.useAlphaFromDiffuseTexture=true;shade.disableLighting=true;
+  shade.emissiveColor=new Color3(.04,.03,.02);
   const hull=box('container shell',x,y+h/2,z,length-.07,h-.12,d-.10,m,true);
   const b=(n:string,xx:number,yy:number,zz:number,w:number,hh:number,dd:number,mat:Material=m)=>a.push(box(n,xx,yy,zz,w,hh,dd,mat,false));
   for(const s of [-1,1]){
@@ -133,11 +145,153 @@ export function industrialProps(scene:Scene,shadows:ShadowGenerator,box:B,metal:
    const curve=[];for(let i=0;i<=24;i++){const t=i/24*Math.PI*1.65;curve.push(new Vector3(-35+Math.sin(t)*.24,5.91-Math.cos(t)*.24,z));}
    const hook=MeshBuilder.CreateTube('forged crane hook',{path:curve,radius:.055,tessellation:10},scene);hook.material=metal;a.push(hook);
   }
-  // Solid additional equipment placed away from the established access routes.
-  for(let i=0;i<4;i++){const z=22+i*12;box('production switch cabinet',-67,1.05,z,1.25,2.1,.65,metal,true);b('cabinet face',-66.34,1.1,z,.045,1.65,.53,dark);}
-  for(let i=0;i<4;i++){const z=24+i*12;for(let sl=0;sl<5;sl++)b('warehouse pallet plank',33+(sl-2)*.22,.10,z,.18,.10,1.1,wood);box('warehouse cargo stack',33,.65,z,1.0,1.0,1.05,wood,true);}
-  for(let i=0;i<3;i++){const z=-68+i*8;box('service bench',34,.91,z,1.7,.16,1.1,metal,true);for(const s of [-1,1])b('service bench leg',34+s*.65,.40,z,.10,.8,.85,dark);box('service tool cabinet',36,.72,z,.75,1.44,.65,palette[0],true);for(let j=0;j<4;j++)b('drawer handle',36,.32+j*.29,z+.35,.43,.055,.07,metal);}
-  for(let i=0;i<3;i++){const x=-57+i*7;box('admin filing cabinet',x,.95,-63,.7,1.9,.65,palette[4],true);for(let j=0;j<4;j++)b('filing handle',x,.35+j*.40,-62.64,.32,.05,.07,dark);}
+  batch('roof fittings',a);a.length=0;
+  // Detailed assemblies share materials. Only the separate footprints collide.
+  // Soft contact under heavy equipment. No extra light or collision mesh.
+  const ao=new DynamicTexture('contact falloff',128,scene,false);
+  const ctx=ao.getContext();
+  for(let i=0;i<30;i++){
+   ctx.fillStyle='rgba(16,12,8,.032)';
+   ctx.fillRect(i,i,128-2*i,128-2*i);
+  }
+  ao.update();ao.hasAlpha=true;
+  const shade=new StandardMaterial('floor contact',scene);
+  shade.diffuseTexture=ao;shade.useAlphaFromDiffuseTexture=true;shade.disableLighting=true;
+  shade.emissiveColor=new Color3(.04,.03,.02);
+  const hull=(x:number,y:number,z:number,w:number,h:number,d:number)=>{
+   const footprint=MeshBuilder.CreateGround('ambient shadow',{width:w*1.38+.35,height:d*1.38+.35},scene);
+   footprint.material=shade;footprint.position.set(x,y+.003,z);footprint.isPickable=false;
+   const m=MeshBuilder.CreateBox('equipment clearance',{width:w,height:h,depth:d},scene);
+   m.position.set(x,y+h/2,z);m.isVisible=false;m.checkCollisions=true;
+  };
+  const wheel=(x:number,y:number,z:number,size:number)=>{
+   const ring=MeshBuilder.CreateTorus('handwheel',{diameter:size,thickness:.028,tessellation:20},scene);
+   ring.rotation.x=Math.PI/2;ring.position.set(x,y,z);ring.material=palette[0];a.push(ring);
+   for(let j=0;j<3;j++)member(new Vector3(x,y,z),new Vector3(x+Math.cos(j*2.094)*size/2,y+Math.sin(j*2.094)*size/2,z),.02,palette[0]);
+   a.push(cyl('hub',x,y,z,.075,.08,rail,'z'));
+  };
+  function bench(x:number,z:number){
+   hull(x,.02,z,2.4,.97,1.12);
+   b('benchtop',x,.93,z,2.4,.12,1.12,wood);
+   b('tool shelf',x,.26,z,2.18,.06,.94,metal);
+   for(const s of [-1,1])for(const t of [-1,1])b('angle legs',x+s*1.05,.46,z+t*.42,.09,.9,.09,dark);
+   for(let j=-1;j<2;j++){
+    b('drawer',x+j*.7,.74,z,.67,.23,.96,metal);
+    b('pull',x+j*.7,.74,z+.51,.32,.035,.075,rail);
+   }
+  }
+  function panel(x:number,y:number,z:number){
+   hull(x,y,z,1.4,2,.66);
+   b('switchboard',x,y+1,z,1.4,2,.66,metal);
+   for(const s of [-1,1]){
+    b('enclosure',x+s*.34,y+1,z+.34,.65,1.88,.04,dark);
+    b('panel door',x+s*.34,y+1,z+.37,.62,1.84,.045,metal);
+    for(let i=0;i<7;i++)b('louvre',x+s*.34,y+.28+i*.064,z+.41,.48,.03,.045,dark);
+    b('meter',x+s*.34,y+1.6,z+.41,.32,.21,.05,dark);
+    b('dial',x+s*.34,y+1.6,z+.44,.25,.13,.02,wood);
+    for(let i=0;i<3;i++)a.push(cyl('pilot',x+s*.34+(i-1)*.13,y+1.27,z+.42,.06,.06,i===1?lamp:palette[0],'z'));
+   }
+  }
+  for(const z of [15,26,37,48,59]){
+   bench(-52,z);
+   const x=-34;
+   hull(x,.02,z,4,1.65,1.55);
+   for(const s of [-1,1]){
+    b('cast foot',x+s*1.45,.12,z,1,.20,1.54,dark);
+    b('pedestal',x+s*1.45,.61,z,.9,.8,1.27,metal);
+    b('bed way',x,1.06,z+s*.34,4,.14,.18,rail);
+    for(let j=0;j<6;j++)b('vent',x+s*1.45,.44+j*.06,z+.65,.56,.032,.04,dark);
+   }
+   b('lathe bed',x,.92,z,3.98,.2,1.08,metal);
+   b('headstock',x-1.42,1.43,z,1.03,.82,1.14,metal);
+   a.push(cyl('spindle housing',x-1.42,1.72,z,.97,1.03,metal,'x'),
+    cyl('chuck',x-.77,1.62,z,.72,.26,rail,'x'),cyl('billet',x+.37,1.62,z,.23,2,rail,'x'),
+    cyl('feed screw',x,.9,z+.62,.095,3.56,rail,'x'));
+   for(let i=0;i<3;i++){
+    const t=i*Math.PI*2/3;
+    b('chuck jaw',x-.58,1.62+.2*Math.cos(t),z+.2*Math.sin(t),.13,.21,.105,dark);
+    a[a.length-1].rotation.x=t;
+   }
+   b('tailstock',x+1.52,1.43,z,.5,.75,.73,metal);
+   b('carriage',x+.24,1.18,z+.19,.73,.21,1.32,dark);
+   b('tool post',x+.24,1.42,z+.36,.34,.31,.36,rail);
+   wheel(x+.24,1.08,z+.9,.43);wheel(x-1.48,1.41,z+.61,.3);
+  }
+  for(const z of [22,34,58,70])panel(-67,.02,z);
+  for(const z of [18,34,60,74]){
+   hull(-23,.02,z,3,5,3);
+   a.push(cyl('reservoir',-23,2.85,z,2.85,4.6,metal));
+   const cap=MeshBuilder.CreateSphere('dished head',{diameter:2.84,segments:12},scene);
+   cap.position.set(-23,5.15,z);cap.scaling.y=.32;cap.material=metal;a.push(cap);
+   for(const y of [.57,2,4,5.11])a.push(cyl('tank weld',-23,y,z,2.94,.09,rail));
+   for(const s of [-1,1])b('stand',-23+s,.33,z,.32,.66,1.52,dark);
+  }
+  batch('machine shop',a);a.length=0;
+  for(const x of [40,50,60])for(const z of [30,39,56,65]){
+   hull(x,.02,z,4.32,4.55,1.6);
+   for(const s of [-1,1]){
+    for(const t of [-1,1])b('rack upright',x+2.1*s,2.35,z+.75*t,.12,4.7,.12,palette[1]);
+    for(let i=0;i<4;i++){
+     member(new Vector3(x+s*2.1,.15+i*1.12,z+(i%2?.72:-.72)),new Vector3(x+s*2.1,1.27+i*1.12,z+(i%2?-.72:.72)),.073,metal);
+    }
+   }
+   for(let j=0;j<3;j++){
+    const y=.25+j*1.51;
+    for(const s of [-1,1])b('load beam',x,y,z+s*.68,4.2,.15,.13,yellow);
+    for(let k=-1;k<=1;k++){
+     if((x+z+j+k)%5===0)continue;
+     const xx=x+k*1.32;
+     for(const s of [-1,1])b('skid',xx+s*.45,y+.14,z,.14,.13,1.48,wood);
+     for(let l=-2;l<=2;l++)b('pallet',xx+l*.24,y+.23,z,.21,.05,1.4,wood);
+     const h=.63+((x+z+j+k)%4)*.12;
+     b('freight',xx,y+.26+h/2,z,1.14,h,1.24,wood);
+     for(const s of [-1,1])for(const t of [-1,1])b('packing strap',xx+.36*s,y+.26+h/2,z+t*.63,.048,h,.022,dark);
+    }
+   }
+  }
+  for(const z of [-68,-60,-52])bench(36,z);
+  for(const x of [43,48,53,58]){
+   hull(x,.02,-60,2,2,2);
+   b('pump skid',x,.17,-60,2,.3,2,concrete);
+   a.push(cyl('motor',x,1,-60,1.17,1.76,metal,'z'),cyl('volute',x,1,-59.2,1.4,.35,rust,'z'));
+   for(let i=0;i<10;i++)a.push(cyl('cooling fin',x,1,-60.8+i*.13,1.32,.055,metal,'z'));
+   const path=[new Vector3(x,1,-59.2)];
+   for(let i=0;i<=10;i++){const t=i*Math.PI/20;path.push(new Vector3(x,2.55+.6*Math.sin(t),-59.8+.6*Math.cos(t)))}
+   path.push(new Vector3(x,3.15,-66));
+   const elbow=MeshBuilder.CreateTube('delivery bend',{path,radius:.19,tessellation:18},scene);
+   elbow.material=rust;a.push(elbow);
+   for(const y of [2.03,2.17])a.push(cyl('flange',x,y,-59.2,.62,.11,rail));
+   wheel(x,2.1,-58.84,.48);
+  }
+  a.push(cyl('header',50.5,3.15,-66,.55,16,metal,'x'));
+  for(let i=0;i<21;i++)b('rail tie',35.5+i*1.45,.086,-36,.24,.13,3.8,wood);
+  for(const z of [-37.5,-34.5])b('depot rail',50,.21,z,31,.38,.15,rail);
+  batch('depot and storage',a);a.length=0;
+  for(const x of [-55,-41]){
+   hull(x,.02,-53,.22,3.15,8);
+   b('dado',x,.64,-53,.2,1.25,8,metal);
+   for(let i=0;i<=6;i++)b('mullion',x,2.13,-57+i*8/6,.14,1.94,.095,dark);
+   for(const y of [1.32,2.67,3.12])b('transom',x,y,-53,.16,.085,8,dark);
+   b('door lintel',x,2.51,-48,.16,.3,2,dark);
+   b('door jamb',x,1.27,-47,.16,2.54,.12,dark);
+  }
+  for(const x of [-83,-80,-77,-74]){
+   for(const s of [-1,1])a.push(cyl('power riser',x+s*.32,-1.34,-139,.075,1.32,dark));
+  }
+  for(const x of [-83,-80,-77,-74])panel(x,-4,-139);
+  for(const y of [-1.12,-1.84]){
+   a.push(cyl('steam line',-90,y,-126,.34,39,metal,'x'));
+   for(let i=0;i<10;i++)a.push(cyl('flange',-108+i*4,y,-126,.52,.16,rust,'x'));
+  }
+  for(const x of [-83,-78,-73]){
+   a.push(cyl('valve stem',x,-1.84,-126.36,.1,.72,rail,'z'));
+   wheel(x,-1.84,-126.73,.62);
+   b('emergency light',x,-1.03,-139.15,.66,.16,.21,lamp);
+   b('air intake',x,-2.16,-125.31,1.7,1.3,.12,dark);
+   for(let i=0;i<10;i++)b('grille',x,-2.71+i*.12,-125.4,1.56,.055,.12,metal);
+  }
+  for(const z of [-136,-135.45])b('cable tray',-78,-.92,z,14,.14,.08,rail);
+  for(let i=0;i<35;i++)b('tray rung',-85+i*.4,-.92,-135.72,.05,.06,.55,rail);
   batch('interior fixtures',a);
  }
  return {container,wagon,interior};

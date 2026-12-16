@@ -76,3 +76,16 @@ User provided a mobile shooter screenshot as target quality; realistic worn conc
 
 ## 7. Build and safety
 Run npm install --ignore-scripts (until lockfile available), npm run assets, npm run build, npm audit --audit-level=high; npm run dev binds loopback. Inspect workflow for exact commands. Preserve CSP same-origin runtime, least privilege and pinned actions, no runtime third-party calls. Remaining debt: lockfile/npm ci, independent reviewed asset hash pins (upstream MD5 is not independent), verify deploy action pin, decoded asset complexity limits, full security audit and browser security tests. GitHub Pages meta CSP cannot enforce frame-ancestors. Future multiplayer must be server-authoritative; no secrets or trust in client. No pentest completed. Report real test outputs.
+
+## 8. V0.2.16 implementation
+
+The V0.2.15 report and plan above are historical. The V0.2.16 pass replaces the machine, bench, rack, pump, office and basement stand-ins. It also brings existing detailed containers and a wagon indoors. Added worn concrete floors, glazing grids, contact shading and local wet areas. See ASSETS.md for CC0 imports. The concept images informed room composition and scale. The originals and historical screenshots remain outside the repo.
+
+Browser diagnosis showed 1,982,640 enabled turf instances in the old scene. Babylon binds thin-instance vertex buffers to Geometry. Reusing the same geometry for differently placed clone batches overwrote the instance streams. The same test camera showed bare ground before isolating the geometry and visible grass after. Both vegetation layers now isolate batch geometry. Each of 462 populated meadow tiles uses one static buffer. 338,247 clumps of three intersecting cutouts replace the old folded mesh layer. The scanned plants are less frequent to limit total geometry. No distance switch. Exterior coverage is still subject to frustum culling. Look for cutout edges at grazing angles.
+
+Local Chromium WebGL with software rendering, fixed camera QA in metres (eye to target):
+- Spawn (-5,1.63,12) to (-16,1.6,20), east yard (105,1.6,60) to (98,0,66).
+- Production (-36,1.65,19) to (-34,1,15), warehouse (44,1.65,36) to (40,1.6,30).
+- Admin (-57,1.6,-44) to (-58,1,-50), depot (45,1.65,-55) to (43,1,-60), basement (-86,-2.36,-132) to (-75,-2,-136).
+
+Local build and audit passed. Validate on M3 with sustained frame timings, all entrances, stair, ramp, collision clearance and repeated turns in the yard. Software-rendered readbacks are too slow for a hardware FPS conclusion. Remaining visual differences include simplified lighting, limited small clutter, no forklift and no inspection trench. User acceptance pending.

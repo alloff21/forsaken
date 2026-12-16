@@ -5,16 +5,22 @@ import {clayMaterial} from './debris';
 import {addTurf} from './turf';
 import {buildArtPilot,landscapeMaterial} from './artPilot';
 import {addGrass} from './grass';
-import {surface} from './materials';
+import {surface,wornFloor} from './materials';
 export function buildFactory(scene:Scene, shadows:ShadowGenerator){
  const material=(name:string,r:number,g:number,b:number)=>{const m=new StandardMaterial(name,scene);m.diffuseColor=new Color3(r,g,b);m.specularColor=new Color3(.06,.06,.06);return m};
  const brick=surface(scene,'brick',new Color3(.36,.25,.20)), paint=surface(scene,'paint',new Color3(.32,.42,.38)), dark=material('dark metal',.12,.15,.15);
  const concrete=surface(scene,'concrete',new Color3(.43,.44,.41)), steel=surface(scene,'steel',new Color3(.24,.29,.28)), rust=surface(scene,'rust',new Color3(.40,.23,.15)), earth=surface(scene,'earth',new Color3(.29,.34,.25)), asphalt=surface(scene,'asphalt',new Color3(.23,.25,.24));
+ const slab=wornFloor(scene);
  const landscape=landscapeMaterial(scene);
  const sheet=surface(scene,'sheet',new Color3(.4,.4,.4)), pipe=surface(scene,'pipe',new Color3(.3,.3,.3)), rail=surface(scene,'rail',new Color3(.3,.3,.3));
  function box(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:Material,solid=true){const o=MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);// Tile each face in local meters instead of stretching one image over a whole building.
  const pos=o.getVerticesData(VertexBuffer.PositionKind), normals=o.getVerticesData(VertexBuffer.NormalKind), uv=o.getVerticesData(VertexBuffer.UVKind);
- if(pos&&normals&&uv&&m instanceof PBRMaterial){const scale=m===brick?2:m===paint?1:m===asphalt?30:m===earth?6:m===steel?.9:m===sheet?2:m===pipe?1:m===rail?.8:3;for(let i=0;i<pos.length/3;i++){const j=i*3,k=i*2;const nx=Math.abs(normals[j]),ny=Math.abs(normals[j+1]);uv[k]=(nx>.5?pos[j+2]:pos[j])/scale;uv[k+1]=(ny>.5?pos[j+2]:pos[j+1])/scale;if(m===earth&&ny>.5){uv[k]=(pos[j]+x)/scale;uv[k+1]=(pos[j+2]+z)/scale;}}o.setVerticesData(VertexBuffer.UVKind,uv);}
+ if(pos&&normals&&uv&&m instanceof PBRMaterial){const scale=m===slab?5:m===concrete?4.8:m===brick?2:m===paint?1:m===asphalt?30:m===earth?6:m===steel?.9:m===sheet?2:m===pipe?1:m===rail?.8:3;for(let i=0;i<pos.length/3;i++){const j=i*3,k=i*2;const nx=Math.abs(normals[j]),ny=Math.abs(normals[j+1]);uv[k]=(nx>.5?pos[j+2]:pos[j])/scale;uv[k+1]=(ny>.5?pos[j+2]:pos[j+1])/scale;if(m===earth&&ny>.5){uv[k]=(pos[j]+x)/scale;uv[k+1]=(pos[j+2]+z)/scale;}}o.setVerticesData(VertexBuffer.UVKind,uv);}
+ if(m===slab&&pos){
+  const traffic=[];
+  for(let i=0;i<pos.length;i+=3)traffic.push(pos[i]/w+.5,pos[i+2]/d+.5);
+  o.setVerticesData(VertexBuffer.UV2Kind,traffic);
+ }
  o.position.set(x,y,z);o.material=(m===earth||m===asphalt)?landscape:m;o.checkCollisions=solid;o.receiveShadows=true;if(m!==earth&&solid&&h>0.5)shadows.addShadowCaster(o);return o;}
  // Ground tiles surround a genuine excavation, with no overlapping top faces.
  box('ground west',-142.5,-.5,0,65,1,350,earth);
@@ -31,7 +37,7 @@ export function buildFactory(scene:Scene, shadows:ShadowGenerator){
  box('ground south',-90,-.5,-157.5,40,1,35,earth);
  box('ground north',-90,-.5,25,40,1,300,earth);
  // Excavation spans x=-110..-70, z=-140..-125.
- box('service basement floor',-90,-4.25,-132.5,40,.5,15,concrete);
+ box('service basement floor',-90,-4.25,-132.5,40,.5,15,slab);
  for(const x of [-110,-70])box('retaining wall',x,-2,-132.5,.4,4,15,concrete);
  for(const z of [-140,-125])box('retaining wall',-90,-2,z,39.6,4,.4,concrete);
  // Ramp begins at the west edge of the excavation, descending eastward.
@@ -42,13 +48,10 @@ export function buildFactory(scene:Scene, shadows:ShadowGenerator){
  for(const z of [-139.5,-125.5])box('excavation guardrail',-90,.55,z,39.4,1.1,.12,steel);
  for(const x of [-110,-70])box('excavation end guardrail',x,.55,-137,.12,1.1,5,steel);
  for(const x of [-70])box('excavation end guardrail',x,.55,-128,.12,1.1,5,steel);
- box('service cabinet',-75,-3,-136,2,2,1,paint);
- box('service pipe',-79,-1,-138,15,.35,.35,pipe,false);
-
  box('road',0,.025,0,13,.05,344,asphalt,false);box('cross road west',-89.25,.025,0,165.5,.05,13,asphalt,false);box('cross road east',89.25,.025,0,165.5,.05,13,asphalt,false);
  function hall(name:string,x:number,z:number,w:number,d:number,h:number){
  // Keep the decorative floor above the collision ground to prevent z-fighting.
- box(name+' floor',x,-.005,z,w,.05,d,concrete,false);box(name+' roof',x,h,z,w,.4,d,sheet);
+ box(name+' floor',x,-.005,z,w,.05,d,slab,false);box(name+' roof',x,h,z,w,.4,d,sheet);
  for(const side of [-1,1]){
   const wx=x+side*w/2, bottom=h*.68-1.05, top=bottom+2.1;
   for(const off of [-1,1]){
@@ -100,6 +103,10 @@ box(name+' side lintel',x+side*w/2,(h+3.5)/2,z,.5,h-3.5,6,steel);for(const offse
     box(name+' window head',wx+s*.35,cy+1.18,z+t,.34,.23,4.35,concrete,false);
     box(name+' deep sill',wx+s*.45,cy-1.18,z+t,.65,.24,4.35,concrete,false);
     for(const v of [-1,1])box(name+' window jamb',wx+s*.32,cy,z+t+v*2.03,.30,2.45,.23,brick,false);
+    for(const bar of [-1,1]){
+     box(name+' glazing bar',wx,cy,z+t+bar*.95,.08,2.1,.048,steel,false);
+     box(name+' crossbar',wx,cy+bar*.53,z+t,.075,.045,3.8,steel,false);
+    }
     box(name+' window mullion',wx,cy,z+t,.12,2.1,.10,steel,true);
     box(name+' window transom',wx,cy,z+t,.12,.10,3.8,steel,true);
    }
@@ -147,34 +154,12 @@ box(name+' side lintel',x+side*w/2,(h+3.5)/2,z,.5,h-3.5,6,steel);for(const offse
   box('mezzanine railing',-62+side*2.4,3.8,50,.12,1.2,18,steel);
   for(let z=42;z<59;z+=3)box('deck support',-62+side*2.1,1.5,z,.28,3,.28,steel);
  }
- // Machinery, benches, shelving and partitions; keep at least 3m main aisles.
- for(let i=0;i<5;i++){
-  const z=15+i*11;
-  box('machine base',-34,.35,z,4,.7,3,concrete);
-  box('machine body',-34,1.25,z,3.4,1.2,2.6,paint);
-  box('machine panel',-32.27,1.4,z,.08,.65,1.1,dark,false);
-  box('workbench',-52,.9,z,2.5,.18,1.2,sheet);
-  for(const s of [-1,1])box('bench leg',-52+s, .4,z,.16,.8,1,steel);
- }
- for(let row=0;row<3;row++)for(let i=0;i<3;i++){
-  const x=40+row*10,z=30+i*12;
-  for(const s of [-1,1])box('rack post',x+s*2.1,2,z,.2,4,1.5,steel);
-  for(let y=.4;y<4;y+=1.2)box('rack shelf',x,y,z,4.3,.16,1.5,sheet);
-  box('pallet cargo',x, .85,z,2.7,.7,1.2,rust);
- }
- for(const off of [-1,1]){
-  box('office partition',-48+off*7,1.6,-53,.22,3.2,8,brick);
-  box('office desk',-48+off*10,.75,-48,2,.15,1,paint);
-  box('office cabinet',-48+off*10,1,-57,1.2,2,.6,steel);
- }
- for(let i=0;i<4;i++){
-  const x=43+i*5;
-  const pump=MeshBuilder.CreateCylinder('pump',{height:2.5,diameter:2,tessellation:16},scene);
-  pump.position.set(x,1.25,-60);pump.material=pipe;pump.checkCollisions=true;shadows.addShadowCaster(pump);
-  box('pipe',x,3.1,-60, .5,.5,13,pipe,false);
- }
  const props=industrialProps(scene,shadows,box,steel,rust,rail,concrete);
  for(let i=0;i<8;i++)props.container(90,-80+i*9,i,i%3===0?6.06:12.19);
+ props.container(42,22,1,12.19,.02);
+ props.container(42,22,3,12.19,2.61);
+ props.container(62,22,2,12.19,.02);
+ props.wagon(52,-36,2);
  props.interior();
  void addInteriorModels(scene,shadows);
  for(let i=0;i<5;i++){const tank=MeshBuilder.CreateCylinder('tank',{height:9,diameter:8,tessellation:24},scene);tank.position=new Vector3(-100,4.5,-65+i*15);tank.material=sheet;tank.receiveShadows=true;tank.checkCollisions=true;shadows.addShadowCaster(tank);}
@@ -201,5 +186,4 @@ box(name+' side lintel',x+side*w/2,(h+3.5)/2,z,.5,h-3.5,6,steel);for(const offse
  }
  addGrass(scene);
  addTurf(scene);
- for(let i=0;i<12;i++)box('crate',-25+(i%4)*3,.8,15+Math.floor(i/4)*4,1.6,1.6,1.6,rust);
 }

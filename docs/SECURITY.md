@@ -51,3 +51,8 @@ Manual change review: static bounded full-map turf generation, no camera-trigger
 
 ## V0.2.15
 Manual change review: static bounded full-map turf (max 3,097,600 candidates), fixed geometry, fixed CC0 model IDs, existing verified importer host/path/hash/type controls; selected textures up to 2K with 16 MiB per JPG cap. Optional assets rejected individually on validation failures, no CSP/permissions/dependency changes. No new user inputs or runtime third-party calls. GPU load, optional asset availability, browser runtime, full code security audit and penetration testing unverified; npm audit gate remains. Independent asset pins and lockfile remain open.
+
+## V0.2.16
+Reviewed client entry points and source tree for external requests, DOM injection, dynamic execution and storage, plus asset importer, package scripts, CSP and Pages workflow. The new atlas and room layouts use bounded local data. Fixed Poly Haven IDs only. Added the optional glTF material property KHR_materials_emissive_strength for the pipe lamp. Existing host, redirect, length, format, digest, path and required-extension restrictions remain. No permission, dependency or CSP expansion. Local importer verified 154 files. TypeScript and production build passed. npm audit --audit-level=high found zero vulnerabilities with a temporary lock generated from this package manifest.
+
+Outstanding risks include decoded model/texture resource costs, upstream metadata as the integrity authority, dependency ranges without a committed lock, and deploy-pages pinned to a major tag. The CSP blocks dev style injection under Vite. Verify styles with the production preview. This was a targeted source review and dependency check, not a penetration test.
