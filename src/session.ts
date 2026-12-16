@@ -5,3 +5,34 @@ export interface Participant { id: string; human: boolean; team: string; }
 export function roster(config: SessionConfig): Participant[] {
  return Array.from({length:10},(_,i)=>({id:i===0?'player':`bot-${i}`,human:i===0,team:config.mode==='royale'?`solo-${i}`:i<5?config.side:config.side==='ct'?'t':'ct'}));
 }
+export const levels = {
+ beginner:'Новичок', easy:'Лёгкая', normal:'Средняя', hard:'Сложная', expert:'Эксперт'
+};
+const speeds:Record<Difficulty,number>={beginner:1.15,easy:1.4,normal:1.65,hard:1.9,expert:2.15};
+
+export function spawn(config:SessionConfig){
+ if(config.mode==='royale')return {x:0,z:0,yaw:0};
+ return config.side==='ct'?{x:0,z:-45,yaw:0}:{x:0,z:45,yaw:Math.PI};
+}
+
+// Each patrol stays in its own lane on one arm of the factory crossroads.
+// Evaluate from simulation time so a pause or render-rate change cannot shift a route.
+export function patrol(config:SessionConfig,index:number,seconds:number){
+ const solo=config.mode==='royale';
+ const slot=solo?Math.floor(index/4):index%5;
+ const arm=solo?index%4:Number((index<5)===(config.side==='t'));
+ const lane=solo?slot*3-3:[0,-4,2,4,-2][slot];
+ const start=solo?13+slot*8:33+slot;
+ const travel=seconds*speeds[config.difficulty]*(1+slot*.045);
+ const span=solo?35:30;
+ const phase=(start-7+(solo?travel:-travel)+span*2)%(span*2);
+ const cycle=phase<0?phase+span*2:phase;
+ const distance=7+Math.min(cycle,span*2-cycle);
+ const outward=(cycle<=span)===solo;
+ const angle=[Math.PI,0,Math.PI/2,-Math.PI/2][arm];
+ return {
+  x:arm<2?lane:arm===2?distance:-distance,
+  z:arm>=2?lane:arm===0?-distance:distance,
+  yaw:angle+(outward?0:Math.PI),travel
+ };
+}

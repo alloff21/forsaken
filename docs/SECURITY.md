@@ -62,3 +62,6 @@ Checked the source tree for DOM and dynamic execution sinks, external I/O, stora
 
 ## V0.2.18
 Reviewed the fixed-step controller change and rechecked source and importer I/O, DOM sinks, package and deployment changes. The guard uses local collision data after movement and jump processing. No new inputs, package versions, permissions, CSP or asset source changes. Production build passed. npm audit --audit-level=high found zero vulnerabilities with a temporary lock for the unchanged dependencies. Previously listed supply-chain risks remain.
+
+## V0.3.0
+Reviewed client entry points, DOM, storage, asset requests and package and deployment settings. New mode and side controls select fixed values. Difficulty options come from a fixed local table. Labels and errors use textContent. No remote participants, arbitrary markup, new runtime domains, saved preferences, permissions, dependencies or CSP changes. The nine animated figures are allocated once and reused. The client owns the simulation only for local practice. Future multiplayer still requires server authority. Session tests and the production build passed. npm audit --audit-level=high found zero vulnerabilities with a temporary lock. Existing asset, package pinning and performance risks remain.

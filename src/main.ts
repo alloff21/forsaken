@@ -1,3 +1,5 @@
+import {createPatrol} from './patrol';
+import {spawn,levels,type SessionConfig} from './session';
 import {daylight,skyDome} from './daylight';
 import './style.css';
 import {Engine,Scene,UniversalCamera,Vector3,Color4,Color3,MeshBuilder,Ray,ShaderMaterial} from '@babylonjs/core';
@@ -32,12 +34,63 @@ const keys=new Set<string>();
 const quality=document.querySelector<HTMLSelectElement>('#quality')!;
 function applyQuality(){const scale=Number(quality.value);engine.setHardwareScalingLevel([1,1.25,1.6].includes(scale)?scale:1.25);}
 quality.addEventListener('change',applyQuality);applyQuality();
-document.querySelector<HTMLButtonElement>('#start')!.onclick=()=>{canvas.requestPointerLock();};
+const patrol=createPatrol(scene,shadows);
+const mode=document.querySelector<HTMLSelectElement>('#mode')!;
+const side=document.querySelector<HTMLSelectElement>('#side')!;
+const level=document.querySelector<HTMLSelectElement>('#level')!;
+const resume=document.querySelector<HTMLButtonElement>('#resume')!;
+const start=document.querySelector<HTMLButtonElement>('#start')!;
+const match=document.querySelector<HTMLElement>('#match')!;
+const error=document.querySelector<HTMLElement>('#error')!;
+for(const [id,title] of Object.entries(levels))level.add(new Option(title,id));
+level.value='normal';
+let current:SessionConfig|null=null;
+let elapsed=0;
+let pending:SessionConfig|null|undefined;
+function describe(){
+ const explore=mode.value==='explore';
+ document.querySelector<HTMLElement>('#sideRow')!.hidden=mode.value!=='team';
+ document.querySelector<HTMLElement>('#levelRow')!.hidden=explore;
+ start.textContent=explore?'Исследовать завод':'Начать тренировку';
+ document.querySelector('#description')!.textContent=explore?'Свободная прогулка по заводу без ботов.':
+  (mode.value==='team'?'Вы, 4 союзника и 5 соперников. ':'Вы и 9 независимых соперников. ')+
+  'Проверка расстановки без боя. Сложность меняет скорость патрулей.';
+}
+mode.onchange=describe;describe();
+function lockFailed(){
+ pending=undefined;
+ error.textContent='Не удалось захватить мышь. Нажмите кнопку ещё раз.';
+}
+function enter(){
+ error.textContent='';
+ canvas.requestPointerLock()?.catch(lockFailed);
+}
+start.onclick=()=>{
+ pending=mode.value==='explore'?null:{
+  mode:mode.value==='team'?'team':'royale',side:side.value==='ct'?'ct':'t',
+  difficulty:level.value as SessionConfig['difficulty']
+ };
+ enter();
+};
+resume.onclick=()=>{pending=undefined;enter();};
 document.addEventListener('pointerlockchange',()=>{
- active=document.pointerLockElement===canvas;menu.hidden=active;
- keys.clear();jumpBuffer=0;
+ active=document.pointerLockElement===canvas;
+ menu.hidden=active;
+ for(const id of ['hud','cross'])document.getElementById(id)!.hidden=!active;
+ keys.clear();jumpBuffer=0;accumulator=0;
+ if(active&&pending!==undefined){
+  current=pending;pending=undefined;elapsed=0;
+  patrol.start(current);
+  const point=current?spawn(current):{x:-5,z:12,yaw:Math.atan2(-11,8)};
+  body.position.set(point.x,.85,point.z);body.computeWorldMatrix(true);
+  camera.rotation.set(0,point.yaw,0);
+  grounded=false;groundGrace=0;verticalVelocity=0;
+  match.hidden=!current;
+  resume.hidden=false;
+  resume.textContent='Продолжить · '+(current?(current.mode==='team'?'5 × 5 · '+current.side.toUpperCase():'Каждый за себя'):'Исследование');
+ }
 });
-document.addEventListener('pointerlockerror',()=>{status.textContent='Не удалось захватить мышь. Повторите запуск.'});
+document.addEventListener('pointerlockerror',lockFailed);
 document.addEventListener('mousemove',e=>{
  if(!active)return;
  if(!Number.isFinite(e.movementX)||!Number.isFinite(e.movementY))return;
@@ -91,11 +144,16 @@ function step(dt:number){
 engine.runRenderLoop(()=>{
  if(active){
   accumulator+=Math.min(engine.getDeltaTime()/1000,.05);
-  while(accumulator>=FIXED_DT){step(FIXED_DT);accumulator-=FIXED_DT;}
+  while(accumulator>=FIXED_DT){step(FIXED_DT);elapsed+=FIXED_DT;accumulator-=FIXED_DT;}
+  if(current){
+   patrol.update(current,elapsed);
+   const name=current.mode==='team'?'5 × 5 · '+current.side.toUpperCase():'Каждый за себя';
+   match.textContent=name+' · '+levels[current.difficulty]+' · '+Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0');
+  }
  }else accumulator=0;
  camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));
  scene.render();
  document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;
- status.textContent=active?'V0.2.18 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.2.18';
+ status.textContent=active?'V0.3.0 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.3.0';
 });
 window.addEventListener('resize',()=>engine.resize());

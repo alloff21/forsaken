@@ -56,3 +56,6 @@ New Poly Haven CC0 assets, https://polyhaven.com/license. Resolve IDs at https:/
 - Shrub specimens from shrub_02, shrub_03 and wild_rooibos_bush, 1K glTF. Each node represents one plant.
 - worn_asphalt, rusty_painted_metal, worn_corrugated_iron. Soil, leafy grass, gravel and asphalt request 2K maps. Terrain uses colour and soil/gravel normals, with the road colour desaturated under the warmer lighting.
 - industrial_sunset_02, 1K HDR, local image-based lighting on PBR surfaces. The visible sky and sun are procedural. The shared terrain and grass shade texture is a static approximation from major building and equipment bounds and shrub positions.
+
+## V0.3.0
+The articulated training figures in src/patrol.ts use original procedural meshes and simple local materials. No new external models, textures or runtime services.
