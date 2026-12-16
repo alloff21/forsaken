@@ -8,9 +8,13 @@ export function clock(seconds:number){
 export class Round {
  static readonly duration=duration/1000;
  private time=0;
+ private ended=false;
+ get elapsed(){return Math.max(0,Math.floor((this.time-preparation)/1000));}
+ finish(){this.ended=true;this.last=null;}
  private last:number|null=null;
  distance=0;
  get phase(){
+  if(this.ended)return 'finished';
   if(this.time<preparation)return 'ready';
   return this.time<preparation+duration?'playing':'finished';
  }
@@ -22,7 +26,7 @@ export class Round {
  // Only the playing portion of a frame can move participants. The clock
  // tracks real active time even when physics has to cap catch-up steps.
  advance(now:number){
-  if(this.last===null)return 0;
+  if(this.ended||this.last===null)return 0;
   const before=this.time;
   this.time=Math.min(preparation+duration,before+Math.max(0,now-this.last));
   this.last=now;

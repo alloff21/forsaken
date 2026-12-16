@@ -69,9 +69,11 @@ export function createPatrol(scene:Scene,shadows:ShadowGenerator){
     for(const limb of limbs)limb.sleeve.material=material;
    },
    update(bot:Traffic['bots'][number]){
+    root.setEnabled(bot.member.hp>0);
+    if(!bot.member.hp)return;
     const {x,z,yaw,travel}=bot.pose;
     root.position.set(x,.05,z);
-    root.rotation.y=yaw;
+    root.rotation.y=bot.facing??yaw;
     const stride=travel*4.3+index;
     const motion=Number(bot.walking);
     trunk.position.y=.91-.032*motion*Math.sin(stride)**2;

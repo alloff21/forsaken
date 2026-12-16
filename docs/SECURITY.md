@@ -71,3 +71,6 @@ Reviewed client inputs, DOM operations, storage, asset loading, dependencies and
 
 ## V0.3.2
 Reviewed client input, DOM writes, timing, pointer lock, asset requests, dependencies and workflow permissions. The clock uses performance.now and only runs during local training with pointer lock. Results use textContent and stay in memory. No new network access, storage, permissions, dependencies or CSP changes. npm audit --audit-level=high found zero vulnerabilities with a temporary lock. Timings and distances are client-controlled and unsuitable for authoritative multiplayer scoring. Unpinned dependency ranges and the large client bundle remain.
+
+## V0.4.0
+Reviewed client controls, DOM output, scene selection, simulation, asset handling, dependencies and workflow permissions. Mouse events apply only during a local round. Health and scores come from a fixed ten-member roster and labels use textContent. Ten reusable lines bound the effect pool. No new dependencies, remote requests, storage, permissions, secrets or CSP changes. npm audit --audit-level=high found zero vulnerabilities with a temporary lock. The build passed with a large bundle warning. Client results remain untrusted for any future networked matches. Existing unpinned package ranges and deployment action remain supply chain risks.

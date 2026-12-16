@@ -1,3 +1,4 @@
+import {createArena} from './arena';
 import {Round,clock} from './round';
 import {createPatrol} from './patrol';
 import {spawn,levels,type SessionConfig} from './session';
@@ -48,6 +49,13 @@ level.value='normal';
 let current:SessionConfig|null=null;
 let traffic:ReturnType<typeof patrol.start>=null;
 let round:Round|null=null;
+const arena=createArena(scene,camera);
+let game:ReturnType<typeof arena.start>|null=null;
+let held=false,clicked=false;
+document.addEventListener('mousedown',e=>{
+ if(active&&e.button===0&&round?.phase==='playing')held=clicked=true;
+});
+document.addEventListener('mouseup',e=>{if(e.button===0)held=false;});
 const timer=document.getElementById('timer')!;
 const ready=document.getElementById('ready')!;
 const count=document.getElementById('count')!;
@@ -57,12 +65,15 @@ function title(config:SessionConfig){
  return (config.mode==='team'?'5 × 5 · '+config.side.toUpperCase():'Каждый за себя')+' · '+levels[config.difficulty];
 }
 function showResults(){
- if(!round||!current)return;
+ if(!round||!current||!game)return;
+ const result=game.result();
+ document.getElementById('outcome')!.textContent=result.outcome;
+ document.getElementById('score')!.textContent=result.detail;
  resume.hidden=true;
  setup.hidden=true;
  results.hidden=false;
  document.getElementById('summary')!.textContent=title(current);
- document.getElementById('duration')!.textContent=clock(Round.duration);
+ document.getElementById('duration')!.textContent=clock(round.elapsed);
  document.getElementById('distance')!.textContent=Math.round(round.distance)+' м';
 }
 document.getElementById('repeat')!.onclick=()=>{pending=current;enter();};
@@ -77,7 +88,8 @@ function describe(){
  start.textContent=explore?'Исследовать завод':'Начать тренировку';
  document.querySelector('#description')!.textContent=explore?'Свободная прогулка по заводу без ботов.':
   (mode.value==='team'?'Вы, 4 союзника и 5 соперников. ':'Вы и 9 независимых соперников. ')+
-  'Раунд без боя · '+clock(Round.duration)+'. Сложность меняет скорость патрулей.';
+  'ЛКМ — импульс. Выигрывает '+(mode.value==='team'?'последняя команда':'последний участник')+
+  '. Через '+clock(Round.duration)+' — по очкам среди выживших.';
 }
 mode.onchange=describe;describe();
 function lockFailed(){
@@ -100,12 +112,13 @@ document.addEventListener('pointerlockchange',()=>{
  active=document.pointerLockElement===canvas;
  menu.hidden=active;
  for(const id of ['hud','cross'])document.getElementById(id)!.hidden=!active;
- keys.clear();jumpBuffer=0;accumulator=0;
+ held=clicked=false;keys.clear();jumpBuffer=0;accumulator=0;
  if(active&&pending!==undefined){
   current=pending;pending=undefined;
   round=current?new Round():null;
   results.hidden=true;setup.hidden=false;
   traffic=patrol.start(current);
+  game=current&&traffic?arena.start(current,traffic):null;
   const point=current?spawn(current):{x:-5,z:12,yaw:Math.atan2(-11,8)};
   body.position.set(point.x,.85,point.z);body.computeWorldMatrix(true);
   camera.rotation.set(0,point.yaw,0);
@@ -117,6 +130,7 @@ document.addEventListener('pointerlockchange',()=>{
  }
  if(active)round?.resume(performance.now());
  else{
+  arena.hide();
   round?.pause(performance.now());
   ready.hidden=timer.hidden=true;
   if(round?.phase==='finished')showResults();
@@ -140,12 +154,16 @@ window.addEventListener('keydown',e=>{
  keys.add(e.code);if(e.code==='Space'&&!e.repeat)jumpBuffer=.18;
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
-window.addEventListener('blur',()=>{keys.clear();jumpBuffer=0;});
+window.addEventListener('blur',()=>{held=clicked=false;keys.clear();jumpBuffer=0;});
 const FIXED_DT=1/120;
 // Babylon leaves a small clearance above a surface after a collision.
 const FLOOR_CLEARANCE=Engine.CollisionsEpsilon*10*body.ellipsoid.y+1e-5;
 let accumulator=0;
 function step(dt:number){
+ if(traffic&&!traffic.players[0].hp){
+  traffic.advance(body.position,dt);
+  return;
+ }
  const yaw=camera.rotation.y;
  const forward=Number(keys.has('KeyW'))-Number(keys.has('KeyS'));
  const right=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
@@ -187,7 +205,10 @@ engine.runRenderLoop(()=>{
   const dt=round?round.advance(performance.now()):engine.getDeltaTime()/1000;
   accumulator+=Math.min(dt,.05);
   while(accumulator>=FIXED_DT){step(FIXED_DT);accumulator-=FIXED_DT;}
-  if(round&&traffic){
+  if(round&&traffic&&game){
+   camera.position.copyFrom(body.position).y+=.78;
+   if(round.phase==='playing'&&game.update(dt,body.position,held||clicked))round.finish();
+   clicked=false;
    patrol.update(traffic);
    ready.hidden=round.phase!=='ready';
    timer.hidden=round.phase!=='playing';
@@ -202,9 +223,9 @@ engine.runRenderLoop(()=>{
    }
   }
  }else accumulator=0;
- camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));
+ if(!traffic)camera.position.copyFrom(body.position).y+=.78;
  scene.render();
  document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;
- status.textContent=active?'V0.3.2 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.3.2';
+ status.textContent=active?'V0.4.0 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.4.0';
 });
 window.addEventListener('resize',()=>engine.resize());

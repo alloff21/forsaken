@@ -1,9 +1,9 @@
 export type Mode = 'team' | 'royale';
 export type Difficulty = 'beginner'|'easy'|'normal'|'hard'|'expert';
 export interface SessionConfig { mode: Mode; difficulty: Difficulty; side: 'ct'|'t'; }
-export interface Participant { id: string; human: boolean; team: string; }
+export interface Participant { id: string; human: boolean; team: string; hp:number; score:number; }
 export function roster(config: SessionConfig): Participant[] {
- return Array.from({length:10},(_,i)=>({id:i===0?'player':`bot-${i}`,human:i===0,team:config.mode==='royale'?`solo-${i}`:i<5?config.side:config.side==='ct'?'t':'ct'}));
+ return Array.from({length:10},(_,i)=>({hp:100,score:0,id:i===0?'player':`bot-${i}`,human:i===0,team:config.mode==='royale'?`solo-${i}`:i<5?config.side:config.side==='ct'?'t':'ct'}));
 }
 export const levels = {
  beginner:'Новичок', easy:'Лёгкая', normal:'Средняя', hard:'Сложная', expert:'Эксперт'
@@ -46,12 +46,14 @@ function overlapsHeight(player:Position){
 }
 
 export function createTraffic(config:SessionConfig){
- const bots=roster(config).slice(1).map((member,i)=>({
-  member,index:i+1,time:0,pose:patrol(config,i+1,0),walking:true
+ const players=roster(config);
+ const bots=players.slice(1).map((member,i)=>({
+  member,index:i+1,time:0,pose:patrol(config,i+1,0),walking:true,facing:null as number|null
  }));
  function move(player:Position,delta:{x:number;z:number}){
   if(!overlapsHeight(player))return;
-  for(const {pose} of bots){
+  for(const {pose,member} of bots){
+   if(!member.hp)continue;
    const x=player.x-pose.x,z=player.z-pose.z;
    const distance=Math.hypot(x,z);
    if(distance>=contactDistance+Math.hypot(delta.x,delta.z)||distance===0)continue;
@@ -66,8 +68,9 @@ export function createTraffic(config:SessionConfig){
  }
  function advance(player:Position,dt:number){
   for(const bot of bots){
+   if(!bot.member.hp)continue;
    const next=patrol(config,bot.index,bot.time+dt);
-   const blocked=overlapsHeight(player)&&Math.hypot(player.x-next.x,player.z-next.z)<contactDistance;
+   const blocked=players[0].hp>0&&overlapsHeight(player)&&Math.hypot(player.x-next.x,player.z-next.z)<contactDistance;
    bot.walking=!blocked;
    if(blocked)continue;
    // Pause this route's clock so resuming never teleports through the player.
@@ -75,5 +78,29 @@ export function createTraffic(config:SessionConfig){
    bot.pose=next;
   }
  }
- return {bots,move,advance};
+ return {players,bots,move,advance};
+}
+
+export function hit(source:Participant,target:Participant){
+ if(!source.hp||!target.hp||source.team===target.team)return false;
+ target.hp=Math.max(0,target.hp-(source.human?25:10));
+ if(!target.hp)source.score++;
+ return true;
+}
+
+export function standings(players:Participant[]){
+ const teams=new Map<string,{alive:number;score:number}>();
+ for(const p of players){
+  const row=teams.get(p.team)??{alive:0,score:0};
+  if(p.hp)row.alive++;
+  row.score+=p.score;
+  teams.set(p.team,row);
+ }
+ const survivors=[...teams].filter(([,row])=>row.alive>0);
+ const best=Math.max(...survivors.map(([,row])=>row.score));
+ const leaders=survivors.filter(([,row])=>row.score===best);
+ const winner=leaders.length===1?leaders[0][0]:null;
+ const outcome=!teams.get(players[0].team)?.alive?'Поражение':
+  winner===null?'Ничья':winner===players[0].team?'Победа':'Поражение';
+ return {teams,remaining:survivors.length,finished:survivors.length<=1,outcome,winner};
 }

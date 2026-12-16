@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Round,clock} from '../src/round.ts';
-import {createTraffic,contactDistance,levels,patrol,roster,spawn} from '../src/session.ts';
+import {hit,standings,createTraffic,contactDistance,levels,patrol,roster,spawn} from '../src/session.ts';
 
 for(const mode of ['team','royale'])for(const side of ['ct','t']){
  test(mode+' / '+side,()=>{
@@ -114,4 +114,59 @@ test('end caps elapsed time, replay gets a fresh distance and countdown',()=>{
  const replay=new Round();
  assert.equal(replay.distance,0);
  assert.equal(replay.phase,'ready');
+});
+
+const team={mode:'team',side:'ct',difficulty:'normal'};
+test('team protection, score once and no interaction after elimination',()=>{
+ const players=roster(team);
+ const [me,ally,,,,enemy]=players;
+ assert.equal(hit(me,ally),false);
+ assert.equal(ally.hp,100);
+ for(let i=0;i<4;i++)assert.ok(hit(me,enemy));
+ assert.equal(enemy.hp,0);
+ assert.equal(hit(me,enemy),false);
+ assert.equal(hit(enemy,me),false);
+ assert.equal(me.score,1);
+ assert.equal(standings(players).outcome,'Победа');
+ assert.equal(standings(players).finished,false);
+});
+test('allied win still counts for an eliminated player and both sides can win',()=>{
+ for(const side of ['ct','t']){
+  const players=roster({...team,side});
+  players[0].hp=0;
+  assert.equal(standings(players).finished,false);
+  for(const p of players.slice(5))p.hp=0;
+  assert.equal(standings(players).finished,true);
+  assert.equal(standings(players).winner,side);
+ }
+});
+test('solo timeout, ties, last survivor and eliminated leader',()=>{
+ const players=roster({...team,mode:'royale'});
+ assert.equal(standings(players).outcome,'Ничья');
+ players[1].score=2;
+ assert.equal(standings(players).outcome,'Поражение');
+ players[1].hp=0;
+ assert.equal(standings(players).outcome,'Ничья');
+ for(const p of players.slice(1))p.hp=0;
+ assert.equal(standings(players).outcome,'Победа');
+ assert.equal(standings(players).finished,true);
+});
+test('eliminated players never block movement and restart resets state',()=>{
+ const traffic=createTraffic(team);
+ const b=traffic.bots[0],player={x:b.pose.x,z:b.pose.z-.74,y:.85};
+ const delta={x:0,z:.05};
+ b.member.hp=0;
+ traffic.move(player,delta);
+ assert.equal(delta.z,.05);
+ const fresh=createTraffic(team);
+ assert.ok(fresh.players.every(p=>p.hp===100&&!p.score));
+});
+test('early end preserves actual play time through pointer unlock',()=>{
+ const r=new Round();
+ r.resume(0);
+ r.advance(13500);
+ r.finish();
+ r.pause(25000);
+ assert.equal(r.elapsed,10);
+ assert.equal(r.phase,'finished');
 });
