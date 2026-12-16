@@ -50,3 +50,9 @@ Additional local 1K glTF models from the same source:
 - Equipment — portable_welding_cart, rusted_wheel_rim_01, portable_generator, tool_cart, metal_stool_01, metal_toolbox, industrial_microscope.
 
 The meadow uses an original procedurally drawn cutout atlas and the two existing scanned plant species. The lathe, pump assemblies, storage racks, service panels and pipework are original modular geometry. User references are excluded from the build and repository.
+
+## V0.2.17
+New Poly Haven CC0 assets, https://polyhaven.com/license. Resolve IDs at https://polyhaven.com/a/ followed by the asset ID.
+- Shrub specimens from shrub_02, shrub_03 and wild_rooibos_bush, 1K glTF. Each node represents one plant.
+- worn_asphalt, rusty_painted_metal, worn_corrugated_iron. Soil, leafy grass, gravel and asphalt request 2K maps. Terrain uses colour and soil/gravel normals, with the road colour desaturated under the warmer lighting.
+- industrial_sunset_02, 1K HDR, local image-based lighting on PBR surfaces. The visible sky and sun are procedural. The shared terrain and grass shade texture is a static approximation from major building and equipment bounds and shrub positions.

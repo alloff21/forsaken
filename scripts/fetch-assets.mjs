@@ -8,22 +8,22 @@ const assets={
   "brick": "brick_wall_02",
   "steel": "green_metal_rust",
   "rust": "rusty_metal_02",
-  "paint": "green_metal_rust",
+  "paint": "rusty_painted_metal",
   "earth": "brown_mud_leaves_01",
   "ground-grass": "leafy_grass",
   "ground-gravel": "gravel_ground_01",
   "ground-dry": "sparse_grass",
-  "sheet": "metal_plate",
+  "sheet": "worn_corrugated_iron",
   "pipe": "rusty_metal_02",
   "rail": "metal_plate",
-  "asphalt": "aerial_asphalt_01"
+  "asphalt": "worn_asphalt"
 };
 const root=resolve('public/assets/pbr');
 const LIMIT=16*1024*1024;
 async function get(url,host,max){
  const u=new URL(url);
  if(u.protocol!=='https:'||u.hostname!==host||u.username||u.password||u.port)throw Error('Rejected asset URL');
- const res=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(60000),headers:{'User-Agent':'FORSAKEN/0.2.16 (build-time CC0 asset importer)'}});
+ const res=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(60000),headers:{'User-Agent':'FORSAKEN/0.2.17 (build-time CC0 asset importer)'}});
  if(!res.ok||!res.body)throw Error('Asset HTTP '+res.status+' '+u.pathname);
  const reader=res.body.getReader(), chunks=[];let total=0;
  try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>max)throw Error('Asset size limit');chunks.push(Buffer.from(value));}}finally{await reader.cancel();}
@@ -31,11 +31,17 @@ async function get(url,host,max){
 }
 await mkdir(root,{recursive:true});
 const receipt=[];
+const skyUrl='https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/industrial_sunset_02_1k.hdr';
+const sky=await get(skyUrl,'dl.polyhaven.org',2*1024*1024);
+const skyHash=createHash('sha256').update(sky).digest('hex');
+if(skyHash!=='43ad8b5ae5de42a6d0123ed063ba6867488c2f90adf24efdf051781952b5e9cb')throw Error('HDR integrity mismatch');
+await writeFile(resolve(root,'industry.hdr'),sky);
+receipt.push({id:'industrial_sunset_02',file:'pbr/industry.hdr',url:skyUrl,sha256:skyHash,size:sky.length});
 for(const [name,id] of Object.entries(assets)){
  const info=JSON.parse((await get('https://api.polyhaven.com/files/'+id,'api.polyhaven.com',2*1024*1024)).toString('utf8'));
  for(const [kind,key] of ((name==='earth'||name==='ground-gravel')?[['color','diff'],['normal','nor_gl']]:name.startsWith('ground-')?[['color','diff']]:[['color','diff'],['normal','nor_gl'],['arm','arm']])){
   const aliases={diff:['diff','Diffuse','diffuse','Color','col'],nor_gl:['nor_gl','Normal (GL)','Normal'],arm:['arm','ARM','AO/Rough/Metal']};
-  const preferred=['concrete','slab','brick','steel','rust','paint','sheet'].includes(name)?'2k':'1k';
+  const preferred=['concrete','slab','asphalt','earth','ground-grass','ground-gravel','brick','steel','rust','paint','sheet'].includes(name)?'2k':'1k';
   const item=aliases[key].map(k=>info[k]?.[preferred]?.jpg).find(Boolean)??aliases[key].map(k=>info[k]?.['1k']?.jpg).find(Boolean);
   const digest=typeof item?.md5==='string'&&/^[a-f0-9]{1,32}$/i.test(item.md5)?item.md5.toLowerCase().padStart(32,'0'):null;
   if(!item||!Number.isInteger(item.size)||item.size<4||item.size>LIMIT||!digest)throw Error('Missing/invalid JPG metadata: '+id+'/'+key+'; available keys: '+Object.keys(info).join(',')+'; item fields: '+Object.keys(item??{}).join(','));
@@ -49,7 +55,7 @@ for(const [name,id] of Object.entries(assets)){
 // Model packages: copy only explicit glTF and its listed binary/image dependencies.
 // Reject traversal, external URLs in glTF, executable/unknown formats and optional decoders.
 const modelRoot=resolve('public/assets/models');
-for(const id of ['grass_medium_01','weed_plant_02','metal_tool_chest','hand_truck','industrial_caged_sconce','industrial_pipe_lamp','metal_office_desk','painted_wooden_chair_01','office_notepads','wooden_bookshelf_worn','drawer_cabinet','wooden_crate_01','industrial_storage_cart','portable_welding_cart','rusted_wheel_rim_01','portable_generator','tool_cart','metal_stool_01','metal_toolbox','industrial_microscope','plastic_crate_01','desk_lamp_arm_01']){
+for(const id of ['grass_medium_01','weed_plant_02','shrub_03','shrub_02','wild_rooibos_bush','metal_tool_chest','hand_truck','industrial_caged_sconce','industrial_pipe_lamp','metal_office_desk','painted_wooden_chair_01','office_notepads','wooden_bookshelf_worn','drawer_cabinet','wooden_crate_01','industrial_storage_cart','portable_welding_cart','rusted_wheel_rim_01','portable_generator','tool_cart','metal_stool_01','metal_toolbox','industrial_microscope','plastic_crate_01','desk_lamp_arm_01']){
  const optional=!['grass_medium_01','weed_plant_02'].includes(id);
  try{
  const info=JSON.parse((await get('https://api.polyhaven.com/files/'+id,'api.polyhaven.com',2*1024*1024)).toString('utf8'));

@@ -1,5 +1,6 @@
+import {daylight,skyDome} from './daylight';
 import './style.css';
-import {Engine,Scene,UniversalCamera,Vector3,HemisphericLight,DirectionalLight,ShadowGenerator,Color4,Color3,MeshBuilder,Ray,StandardMaterial,DynamicTexture,Texture} from '@babylonjs/core';
+import {Engine,Scene,UniversalCamera,Vector3,Color4,Color3,MeshBuilder,Ray,ShaderMaterial} from '@babylonjs/core';
 import {addPuddles} from './puddles';
 import {buildFactory} from './map';
 const canvas=document.querySelector<HTMLCanvasElement>('#world')!;
@@ -8,18 +9,15 @@ const status=document.querySelector<HTMLElement>('#status')!;
 const engine=new Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
 const scene=new Scene(engine);scene.clearColor=new Color4(.55,.65,.69,1);scene.ambientColor=new Color3(.35,.38,.36);scene.collisionsEnabled=true;scene.gravity=new Vector3(0,-.18,0);scene.fogMode=Scene.FOGMODE_EXP2;scene.fogDensity=.003;scene.fogColor=new Color3(.55,.65,.69);
 const camera=new UniversalCamera('player',new Vector3(0,1.8,-18),scene);camera.setTarget(new Vector3(0,1.8,10));camera.minZ=.025;camera.maxZ=450;camera.speed=.55;camera.inertia=.15;camera.angularSensibility=3000;camera.checkCollisions=false;camera.applyGravity=false;camera.ellipsoid=new Vector3(.35,.85,.35);camera.ellipsoidOffset=new Vector3(0,-.8,0);camera.keysUp=[87];camera.keysDown=[83];camera.keysLeft=[65];camera.keysRight=[68];
-const ambient=new HemisphericLight('sky',new Vector3(0,1,0),scene);ambient.intensity=1.0;const sun=new DirectionalLight('sun',new Vector3(-.6,-1,.4),scene);sun.position=new Vector3(90,120,-80);sun.intensity=2.4;const shadows=new ShadowGenerator(2048,sun);shadows.usePercentageCloserFiltering=true;shadows.bias=.0015;shadows.normalBias=.04;
+const shadows=daylight(scene);
 buildFactory(scene,shadows);
-// Low-cost sky gradient; genuine HDR environment and SSAO remain separate tasks.
-const sky=MeshBuilder.CreateSphere('sky dome',{diameter:820,segments:24},scene);sky.infiniteDistance=true;sky.isPickable=false;sky.checkCollisions=false;
-const skyMat=new StandardMaterial('sky gradient',scene);skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.fogEnabled=false;
-const skyTex=new DynamicTexture('sky colors',{width:16,height:256},scene,false,Texture.BILINEAR_SAMPLINGMODE);
-const skyCtx=skyTex.getContext(),gradient=skyCtx.createLinearGradient(0,0,0,256);
-gradient.addColorStop(0,'#506c8b');gradient.addColorStop(.42,'#9bafbd');gradient.addColorStop(.55,'#c2c9c7');gradient.addColorStop(1,'#a1a39b');skyCtx.fillStyle=gradient;skyCtx.fillRect(0,0,16,256);skyTex.update(false);skyMat.emissiveTexture=skyTex;skyMat.diffuseColor=Color3.Black();skyMat.specularColor=Color3.Black();sky.material=skyMat;
+skyDome(scene);
 addPuddles(scene);
 // Diagnostic switch for distinguishing texture artifacts from shadow acne.
 const groundShadows=document.querySelector<HTMLInputElement>('#ground-shadows')!;
-function updateGroundShadows(){for(const mesh of scene.meshes)if(mesh.name.startsWith('ground '))mesh.receiveShadows=groundShadows.checked;}
+function updateGroundShadows(){
+ for(const mat of scene.materials)if(mat instanceof ShaderMaterial&&['pilot nonperiodic terrain','permanent meadow'].includes(mat.name))mat.setFloat('shadeStrength',Number(groundShadows.checked));
+ for(const mesh of scene.meshes)if(mesh.name.startsWith('ground '))mesh.receiveShadows=groundShadows.checked;}
 groundShadows.addEventListener('change',updateGroundShadows);updateGroundShadows();
 // The camera follows an independent collision body; no camera gravity or movement input.
 const body=MeshBuilder.CreateBox('player-body',{size:1},scene);
@@ -93,6 +91,6 @@ engine.runRenderLoop(()=>{
  camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));
  scene.render();
  document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;
- status.textContent=active?'V0.2.16 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.2.16';
+ status.textContent=active?'V0.2.17 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.2.17';
 });
 window.addEventListener('resize',()=>engine.resize());

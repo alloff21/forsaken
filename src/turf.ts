@@ -1,5 +1,5 @@
 import {Scene,Mesh,VertexData,Vector3,Matrix,Quaternion,ShaderMaterial,Effect,Texture,DynamicTexture} from '@babylonjs/core';
-import {coverage,noise,plantable} from './terrainField';
+import {coverage,noise,plantable,smooth} from './terrainField';
 import {pilotHeight} from './artPilot';
 
 export function addTurf(scene:Scene){
@@ -24,17 +24,20 @@ export function addTurf(scene:Scene){
  varying vec2 tex;
  varying vec3 point;
  uniform vec3 eye;
- uniform sampler2D blades;
+ uniform sampler2D shade;uniform float shadeStrength;uniform sampler2D blades;
  void main(){
   vec4 sampleColor=texture2D(blades,tex);
   if(sampleColor.a<.32)discard;
   float dry=.5+.25*sin(point.x*.85)+.25*sin(point.z*1.7);
   vec3 c=sampleColor.rgb*mix(vec3(.82,1.,.84),vec3(1.25,1.,.92),dry);
+  float sun=mix(1.,texture2D(shade,(point.xz+175.)/350.).r,shadeStrength);
+  c*=mix(vec3(.55,.65,.8),vec3(1.32,1.18,.92),sun);
+  c+=vec3(.11,.085,.025)*sun*smoothstep(.35,.91,tex.y);
   vec3 delta=eye-point;
   gl_FragColor=vec4(mix(c,vec3(.55,.65,.69),1.-exp(-.000009*dot(delta,delta))),1.);
  }`;
  const mat=new ShaderMaterial('permanent meadow',scene,{vertex:'fineTurf',fragment:'fineTurf'},
-  {attributes:['position','uv'],uniforms:['world','viewProjection','eye'],samplers:['blades']});
+  {attributes:['position','uv'],uniforms:['shadeStrength','world','viewProjection','eye'],samplers:['shade','blades']});
  mat.backFaceCulling=false;
  let seed=87331;
  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
@@ -54,6 +57,14 @@ export function addTurf(scene:Scene){
   ctx.quadraticCurveTo(start-1.6,256-h*.7,start+lean,256-h);
   ctx.quadraticCurveTo(start+2.4,256-h*.66,start+1.6,256);
   ctx.fill();
+  if(j%9===i&&h>125){
+   ctx.fillStyle=i===1?'#cbad69':'#b8b573';
+   for(let tip=0;tip<5;tip++){
+    ctx.beginPath();
+    ctx.ellipse(start+lean*(1-tip*.037)+(tip%2?2:-2),256-h+tip*4,1.6,4,lean*.008,0,Math.PI*2);
+    ctx.fill();
+   }
+  }
  }
  atlas.update(true);
  atlas.wrapV=Texture.CLAMP_ADDRESSMODE;
@@ -74,7 +85,8 @@ export function addTurf(scene:Scene){
   for(let i=0;i<1024;i++){
    const x=tx*16+(i%32+.15+rand()*.7)*.5,z=tz*16+((i>>5)+.15+rand()*.7)*.5;
    if(!plantable(x,z)||rand()>=coverage(x,z))continue;
-   const h=.55+noise(x*.37,z*.37)*.7+rand()*.55;
+   const patch=noise(x*.19+2,z*.19)*.64+noise(x*.85,z*.85)*.36;
+   const h=.43+1.57*smooth((patch-.27)/.52)+rand()*.51;
    Matrix.Compose(new Vector3(1.24,h,1.24),Quaternion.RotationYawPitchRoll(rand()*Math.PI*2,0,0),
     new Vector3(x,pilotHeight(x,z)-.026,z)).copyToArray(buffer,count++*16);
   }

@@ -1,3 +1,4 @@
+import {bakeShade} from './daylight';
 import {Scene, MeshBuilder, StandardMaterial, Material, PBRMaterial, Color3, Vector3, ShadowGenerator, VertexBuffer} from '@babylonjs/core';
 import {addInteriorModels} from './interiorModels';
 import {industrialProps} from './industrialProps';
@@ -9,19 +10,19 @@ import {surface,wornFloor} from './materials';
 export function buildFactory(scene:Scene, shadows:ShadowGenerator){
  const material=(name:string,r:number,g:number,b:number)=>{const m=new StandardMaterial(name,scene);m.diffuseColor=new Color3(r,g,b);m.specularColor=new Color3(.06,.06,.06);return m};
  const brick=surface(scene,'brick',new Color3(.36,.25,.20)), paint=surface(scene,'paint',new Color3(.32,.42,.38)), dark=material('dark metal',.12,.15,.15);
- const concrete=surface(scene,'concrete',new Color3(.43,.44,.41)), steel=surface(scene,'steel',new Color3(.24,.29,.28)), rust=surface(scene,'rust',new Color3(.40,.23,.15)), earth=surface(scene,'earth',new Color3(.29,.34,.25)), asphalt=surface(scene,'asphalt',new Color3(.23,.25,.24));
+ const concrete=surface(scene,'concrete',new Color3(.43,.44,.41)), steel=surface(scene,'steel',new Color3(.24,.29,.28)), rust=surface(scene,'rust',new Color3(.40,.23,.15));
  const slab=wornFloor(scene);
- const landscape=landscapeMaterial(scene);
+ const landscape=landscapeMaterial(scene),earth=landscape,asphalt=landscape;
  const sheet=surface(scene,'sheet',new Color3(.4,.4,.4)), pipe=surface(scene,'pipe',new Color3(.3,.3,.3)), rail=surface(scene,'rail',new Color3(.3,.3,.3));
  function box(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:Material,solid=true){const o=MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);// Tile each face in local meters instead of stretching one image over a whole building.
  const pos=o.getVerticesData(VertexBuffer.PositionKind), normals=o.getVerticesData(VertexBuffer.NormalKind), uv=o.getVerticesData(VertexBuffer.UVKind);
- if(pos&&normals&&uv&&m instanceof PBRMaterial){const scale=m===slab?5:m===concrete?4.8:m===brick?2:m===paint?1:m===asphalt?30:m===earth?6:m===steel?.9:m===sheet?2:m===pipe?1:m===rail?.8:3;for(let i=0;i<pos.length/3;i++){const j=i*3,k=i*2;const nx=Math.abs(normals[j]),ny=Math.abs(normals[j+1]);uv[k]=(nx>.5?pos[j+2]:pos[j])/scale;uv[k+1]=(ny>.5?pos[j+2]:pos[j+1])/scale;if(m===earth&&ny>.5){uv[k]=(pos[j]+x)/scale;uv[k+1]=(pos[j+2]+z)/scale;}}o.setVerticesData(VertexBuffer.UVKind,uv);}
+ if(pos&&normals&&uv&&m instanceof PBRMaterial){const scale=m===slab?5:m===concrete?4.8:m===brick?2:m===paint?1:m===steel?.9:m===sheet?2:m===pipe?1:m===rail?.8:3;for(let i=0;i<pos.length/3;i++){const j=i*3,k=i*2;const nx=Math.abs(normals[j]),ny=Math.abs(normals[j+1]);uv[k]=(nx>.5?pos[j+2]:pos[j])/scale;uv[k+1]=(ny>.5?pos[j+2]:pos[j+1])/scale;}o.setVerticesData(VertexBuffer.UVKind,uv);}
  if(m===slab&&pos){
   const traffic=[];
   for(let i=0;i<pos.length;i+=3)traffic.push(pos[i]/w+.5,pos[i+2]/d+.5);
   o.setVerticesData(VertexBuffer.UV2Kind,traffic);
  }
- o.position.set(x,y,z);o.material=(m===earth||m===asphalt)?landscape:m;o.checkCollisions=solid;o.receiveShadows=true;if(m!==earth&&solid&&h>0.5)shadows.addShadowCaster(o);return o;}
+ o.position.set(x,y,z);o.material=m;o.checkCollisions=solid;o.receiveShadows=true;if(m!==earth&&solid&&h>0.5)shadows.addShadowCaster(o);return o;}
  // Ground tiles surround a genuine excavation, with no overlapping top faces.
  box('ground west',-142.5,-.5,0,65,1,350,earth);
  // Split the original flat ground around the pilot, leaving its collision foundation intact.
@@ -184,6 +185,7 @@ box(name+' side lintel',x+side*w/2,(h+3.5)/2,z,.5,h-3.5,6,steel);for(const offse
    rubble.rotation.y=rand()*6.28;rubble.rotation.z=(rand()-.5)*.4;rubble.isPickable=false;
   }
  }
- addGrass(scene);
+ const shrubs=addGrass(scene);
  addTurf(scene);
+ bakeShade(scene,shrubs);
 }

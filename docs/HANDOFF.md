@@ -89,3 +89,9 @@ Local Chromium WebGL with software rendering, fixed camera QA in metres (eye to 
 - Admin (-57,1.6,-44) to (-58,1,-50), depot (45,1.65,-55) to (43,1,-60), basement (-86,-2.36,-132) to (-75,-2,-136).
 
 Local build and audit passed. Validate on M3 with sustained frame timings, all entrances, stair, ramp, collision clearance and repeated turns in the yard. Software-rendered readbacks are too slow for a hardware FPS conclusion. Remaining visual differences include simplified lighting, limited small clutter, no forklift and no inspection trench. User acceptance pending.
+
+## 9. V0.2.17
+
+V0.2.16 feedback confirmed full grass coverage and improved interiors. Requested height variation, bushes, sunlight and more realistic textures. Kept all 338,247 meadow placements on 462 tiles. Spatial noise and individual variations now control height, with seed heads and dry tips. There are 227 deterministic shrub sites across all four quadrants, with three glTF collections of independently normalized specimens. No new collision bodies or distance-based activation. Daylight includes warm directional light, cool fill, HDR reflections, a visible sun and a shared outdoor shade mask. The mask approximates large obstacles on flat ground and does not resolve fine foliage or detailed window shadows.
+
+TypeScript, production build and dependency audit passed locally. Chromium software WebGL checks covered the V0.2.16 spawn and field cameras, plus road (-2,1.63,12) towards (0,1.6,28) and sun (0,1.63,0) towards (9.2,11.63,-4.9). Checked all 172 asset hashes over the preview server. The larger asset set is about 163 MB on disk. Check first load, frame time, texture memory and distant vegetation on M3. Hardware performance and user acceptance remain open.

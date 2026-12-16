@@ -21,7 +21,7 @@ export function landscapeMaterial(scene:Scene){
  Effect.ShadersStore['pilotGroundFragmentShader']=`
  precision highp float;
  varying vec3 vWorld;varying vec3 vNormal;
- uniform sampler2D soil;uniform sampler2D gravel;uniform sampler2D grass;uniform sampler2D dry;uniform sampler2D soilNormal;uniform sampler2D gravelNormal;uniform sampler2D asphalt;uniform sampler2D cover;
+ uniform sampler2D shade;uniform float shadeStrength;uniform sampler2D soil;uniform sampler2D gravel;uniform sampler2D grass;uniform sampler2D dry;uniform sampler2D soilNormal;uniform sampler2D gravelNormal;uniform sampler2D asphalt;uniform sampler2D cover;
  uniform vec3 eye;
  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.0),f.x),f.y);}
@@ -34,15 +34,20 @@ export function landscapeMaterial(scene:Scene){
   float green=texture2D(cover,clamp((p+175.)/350.,0.,1.)).r;
   float stone=(1.-green)*smoothstep(.39,.75,n(p*.38+43.)+.15*n(p*1.8));
   float dust=(1.-green)*smoothstep(.35,.76,n(p*.31-23.));
-  vec3 c=mix(sampleBreak(soil,p*1.10),sampleBreak(dry,p*1.2),dust*.62);
-  c=mix(c,sampleBreak(gravel,p*1.65),stone*.80);
-  vec3 grassColor=sampleBreak(grass,p*.95)*mix(vec3(.89,1.04,.78),vec3(1.02,1.10,.88),n(p*.085+5.));
-  c=mix(c,grassColor,green);
-  c=mix(sampleBreak(asphalt,p*.19),c,edge);
+  vec3 c=mix(sampleBreak(soil,p*.45),sampleBreak(dry,p*1.2),dust*.62);
+  c=mix(c,sampleBreak(gravel,p*.71),stone*.80);
+  vec3 grassColor=sampleBreak(grass,p*.54)*mix(vec3(.89,1.04,.78),vec3(1.02,1.10,.88),n(p*.085+5.));
+  // Expose leaf litter and aggregate in the gaps between clumps.
+  float litter=smoothstep(.22,.74,n(p*2.2)*.7+n(p*8.6)*.3);
+  c=mix(c,grassColor,green*(.55+.45*litter));
+  c*=.81+.38*n(p*29.);
+  vec3 tar=sampleBreak(asphalt,p*.29);
+  tar=mix(vec3(dot(tar,vec3(.299,.587,.114))),tar,.21);
+  c=mix(tar*vec3(.90,1.03,1.19),c,edge);
   // Local normal maps add detail independently of the 25cm geometry grid.
-  vec3 nm=mix(texture2D(soilNormal,p*1.10).rgb,texture2D(gravelNormal,p*1.65).rgb,stone)*2.-1.;
+  vec3 nm=mix(texture2D(soilNormal,p*.45).rgb,texture2D(gravelNormal,p*.71).rgb,stone)*2.-1.;
   vec3 normal=normalize(normalize(vNormal)+vec3(nm.x,0.,nm.y)*.52);
-  vec3 L=normalize(vec3(.6,1.,-.4));vec3 V=normalize(eye-vWorld);
+  vec3 L=normalize(vec3(.92,1.,-.49));vec3 V=normalize(eye-vWorld);
   float wet=(1.-green)*edge*smoothstep(.61,.80,n(p*.76+8.)+.16*n(p*2.2));
   float light=.67+.33*max(0.,dot(normal,L));
   c*=mix(1.,.72,wet);
@@ -50,10 +55,12 @@ export function landscapeMaterial(scene:Scene){
   // Small-scale ground contact approximation; full scene shadowing is a later PBR plugin pass.
   float edgeDark=1.0-.17*(1.0-smoothstep(0.0,2.4,abs(p.x+17.5)))*smoothstep(3.,6.,p.y);
   c*=light*mix(1.,edgeDark,edge)*(.93+.09*n(p*.6));
+  float sun=mix(1.,texture2D(shade,(p+175.)/350.).r,shadeStrength);
+  c*=mix(vec3(.59,.66,.79),vec3(1.22,1.12,.96),sun);
   float fog=1.0-exp(-.000009*dot(vWorld-eye,vWorld-eye));
   gl_FragColor=vec4(mix(c,vec3(.55,.65,.69),clamp(fog,0.0,1.0)),1.0);
  }`;
- const mat=new ShaderMaterial('pilot nonperiodic terrain',scene,{vertex:'pilotGround',fragment:'pilotGround'},{attributes:['position','normal'],uniforms:['world','worldViewProjection','eye'],samplers:['soil','gravel','grass','dry','soilNormal','gravelNormal','asphalt','cover']});
+ const mat=new ShaderMaterial('pilot nonperiodic terrain',scene,{vertex:'pilotGround',fragment:'pilotGround'},{attributes:['position','normal'],uniforms:['shadeStrength','world','worldViewProjection','eye'],samplers:['shade','soil','gravel','grass','dry','soilNormal','gravelNormal','asphalt','cover']});
  for(const [key,file] of [['soil','earth'],['gravel','ground-gravel'],['grass','ground-grass'],['dry','ground-dry'],['asphalt','asphalt']]){
   const t=new Texture(import.meta.env.BASE_URL+'assets/pbr/'+file+'-color.jpg',scene);t.anisotropicFilteringLevel=8;mat.setTexture(key,t);
  }
