@@ -45,14 +45,14 @@ export function addTurf(scene:Scene){
  ctx.putImageData(im,0,0);grain.update(false);mat.setTexture('grain',grain);
  const camera=scene.activeCamera;
  
- const allowed=(x:number,z:number)=>Math.abs(x)<169&&Math.abs(z)<169&&Math.min(Math.abs(x),Math.abs(z))>6.9&&
- ![[-45,45,28,40.5],[52,48,21.5,31.5],[-48,-48,16.5,19.5],[50,-50,19.5,24.5],[-90,-132.5,24,11],[90,-49,9,38],[-100,-35,7,40],[-15,125,110,5]].some(([cx,cz,rx,rz])=>Math.abs(x-cx)<rx&&Math.abs(z-cz)<rz);
+ const allowed=(x:number,z:number)=>Math.abs(x)<173&&Math.abs(z)<173&&Math.min(Math.abs(x),Math.abs(z))>6.9&&
+ ![[-45,45,27.8,40.3],[52,48,21.3,31.3],[-48,-48,16.5,19.5],[50,-50,19.5,24.5],[-90,-132.5,24,11],[90,-49,9,38],[-100,-35,7,40],[-15,125,110,5]].some(([cx,cz,rx,rz])=>Math.abs(x-cx)<rx&&Math.abs(z-cz)<rz);
  function rng(seed:number){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
  function template(variant:number){
   const pos:number[]=[],idx:number[]=[],uv:number[]=[],normals:number[]=[];
   const r=rng(9817+variant*729);
-  // 14 very narrow blades per tuft, curved along three sections with a central crease.
-  for(let b=0;b<14;b++){
+  // 12 very narrow blades per tuft, curved along three sections with a central crease.
+  for(let b=0;b<12;b++){
    const a=r()*6.283,dx=Math.cos(a),dz=Math.sin(a),w=.0016+r()*.0022,h=.065+r()*.115,lean=h*(.25+r()*.75);
    const ox=(r()-.5)*.085,oz=(r()-.5)*.085,j=pos.length/3;
    for(let s=0;s<3;s++){
@@ -70,12 +70,12 @@ export function addTurf(scene:Scene){
  function tile(tx:number,tz:number){
   const matrices:number[][]=[[],[],[]];
   const r=rng((Math.imul(tx,73856093)^Math.imul(tz,19349663)^87531)>>>0);
-  // Jittered 25cm cells: up to 16 tufts/m² before coverage and exclusions. Full-map static test.
-  const cells=32;
+  // Jittered 20cm cells: up to 25 tufts/m² before coverage and exclusions. Full-map static test.
+  const cells=80;
   for(let iz=0;iz<cells;iz++)for(let ix=0;ix<cells;ix++){
-   const x=tx*8+(ix+r())*.25,z=tz*8+(iz+r())*.25;
-   if(!allowed(x,z)||r()>coverage(x,z)*.85)continue;
-   const lush=noise(x*.16+7,z*.16),s=.90+r()*.65;
+   const x=tx*16+(ix+r())*.20,z=tz*16+(iz+r())*.20;
+   if(!allowed(x,z)||r()>coverage(x,z)*.97)continue;
+   const lush=noise(x*.16+7,z*.16),s=1.0+r()*.70;
    matrices[Math.floor(r()*3)].push(...Matrix.Compose(new Vector3(s,s*(.7+lush*.55),s),Quaternion.RotationYawPitchRoll(r()*6.283,0,0),new Vector3(x,pilotHeight(x,z)+.004,z)).toArray());
   }
   const meshes:Mesh[]=[];
@@ -85,6 +85,6 @@ export function addTurf(scene:Scene){
   return meshes;
  }
  // Build all eligible tiles once, before the player starts. No distance-based activation, disposal or regeneration.
- for(let tz=-22;tz<=21;tz++)for(let tx=-22;tx<=21;tx++)tile(tx,tz);
+ for(let tz=-11;tz<=10;tz++)for(let tx=-11;tx<=10;tx++)tile(tx,tz);
  scene.onBeforeRenderObservable.add(()=>{if(camera)mat.setVector3('eye',camera.position);});
 }

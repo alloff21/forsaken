@@ -17,11 +17,11 @@ const assets={
   "asphalt": "aerial_asphalt_01"
 };
 const root=resolve('public/assets/pbr');
-const LIMIT=8*1024*1024;
+const LIMIT=16*1024*1024;
 async function get(url,host,max){
  const u=new URL(url);
  if(u.protocol!=='https:'||u.hostname!==host||u.username||u.password||u.port)throw Error('Rejected asset URL');
- const res=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(60000),headers:{'User-Agent':'FORSAKEN/0.2.10 (build-time CC0 asset importer)'}});
+ const res=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(60000),headers:{'User-Agent':'FORSAKEN/0.2.15 (build-time CC0 asset importer)'}});
  if(!res.ok||!res.body)throw Error('Asset HTTP '+res.status+' '+u.pathname);
  const reader=res.body.getReader(), chunks=[];let total=0;
  try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>max)throw Error('Asset size limit');chunks.push(Buffer.from(value));}}finally{await reader.cancel();}
@@ -33,9 +33,10 @@ for(const [name,id] of Object.entries(assets)){
  const info=JSON.parse((await get('https://api.polyhaven.com/files/'+id,'api.polyhaven.com',2*1024*1024)).toString('utf8'));
  for(const [kind,key] of ((name==='earth'||name==='ground-gravel')?[['color','diff'],['normal','nor_gl']]:name.startsWith('ground-')?[['color','diff']]:[['color','diff'],['normal','nor_gl'],['arm','arm']])){
   const aliases={diff:['diff','Diffuse','diffuse','Color','col'],nor_gl:['nor_gl','Normal (GL)','Normal'],arm:['arm','ARM','AO/Rough/Metal']};
-  const item=aliases[key].map(k=>info[k]?.['1k']?.jpg).find(Boolean);
+  const preferred=['concrete','brick','steel','rust','paint','sheet'].includes(name)?'2k':'1k';
+  const item=aliases[key].map(k=>info[k]?.[preferred]?.jpg).find(Boolean)??aliases[key].map(k=>info[k]?.['1k']?.jpg).find(Boolean);
   const digest=typeof item?.md5==='string'&&/^[a-f0-9]{1,32}$/i.test(item.md5)?item.md5.toLowerCase().padStart(32,'0'):null;
-  if(!item||!Number.isInteger(item.size)||item.size<4||item.size>LIMIT||!digest)throw Error('Missing/invalid 1K JPG metadata: '+id+'/'+key+'; available keys: '+Object.keys(info).join(',')+'; item fields: '+Object.keys(item??{}).join(','));
+  if(!item||!Number.isInteger(item.size)||item.size<4||item.size>LIMIT||!digest)throw Error('Missing/invalid JPG metadata: '+id+'/'+key+'; available keys: '+Object.keys(info).join(',')+'; item fields: '+Object.keys(item??{}).join(','));
   const bytes=await get(item.url,'dl.polyhaven.org',LIMIT);
   if(bytes.length!==item.size||createHash('md5').update(bytes).digest('hex')!==digest||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255)throw Error('Asset integrity/type mismatch: '+id+'/'+key);
   await writeFile(resolve(root,name+'-'+kind+'.jpg'),bytes);
@@ -46,7 +47,9 @@ for(const [name,id] of Object.entries(assets)){
 // Model packages: copy only explicit glTF and its listed binary/image dependencies.
 // Reject traversal, external URLs in glTF, executable/unknown formats and optional decoders.
 const modelRoot=resolve('public/assets/models');
-for(const id of ['grass_medium_01','weed_plant_02']){
+for(const id of ['grass_medium_01','weed_plant_02','metal_tool_chest','hand_truck','industrial_caged_sconce','industrial_pipe_lamp']){
+ const optional=!['grass_medium_01','weed_plant_02'].includes(id);
+ try{
  const info=JSON.parse((await get('https://api.polyhaven.com/files/'+id,'api.polyhaven.com',2*1024*1024)).toString('utf8'));
  const item=info.gltf?.['1k']?.gltf;
  if(!item)throw Error('Missing glTF metadata for '+id+' keys='+Object.keys(info).join(','));
@@ -76,6 +79,7 @@ for(const id of ['grass_medium_01','weed_plant_02']){
  await writeFile(resolve(folder,'model.gltf'),source);
  receipt.push({id,uri:'model.gltf',sha256:createHash('sha256').update(source).digest('hex'),size:source.length});
  console.log('Verified model '+id);
+ }catch(error){if(!optional)throw error;console.warn('Optional interior model rejected: '+id, error.message);}
 }
 await writeFile(resolve(root,'manifest.json'),JSON.stringify(receipt,null,2));
 console.log('Powered by Poly Haven — CC0 assets. '+receipt.length+' maps verified.');

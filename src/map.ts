@@ -1,4 +1,5 @@
 import {Scene, MeshBuilder, StandardMaterial, Material, PBRMaterial, Color3, Vector3, ShadowGenerator, VertexBuffer} from '@babylonjs/core';
+import {addInteriorModels} from './interiorModels';
 import {industrialProps} from './industrialProps';
 import {clayMaterial} from './debris';
 import {addTurf} from './turf';
@@ -175,6 +176,7 @@ box(name+' side lintel',x+side*w/2,(h+3.5)/2,z,.5,h-3.5,6,steel);for(const offse
  const props=industrialProps(scene,shadows,box,steel,rust,rail,concrete);
  for(let i=0;i<8;i++)props.container(90,-80+i*9,i,i%3===0?6.06:12.19);
  props.interior();
+ void addInteriorModels(scene,shadows);
  for(let i=0;i<5;i++){const tank=MeshBuilder.CreateCylinder('tank',{height:9,diameter:8,tessellation:24},scene);tank.position=new Vector3(-100,4.5,-65+i*15);tank.material=sheet;tank.receiveShadows=true;tank.checkCollisions=true;shadows.addShadowCaster(tank);}
  for(const s of [-1,1]){box('boundary',s*174,2,0,.4,4,350,concrete);box('boundary',0,2,s*174,350,4,.4,concrete);}
  for(let i=0;i<140;i++){box('rail sleeper',-119+i*1.5,.15,125,.26,.3,4.1,concrete,false);}

@@ -1,4 +1,4 @@
-import {Scene,Mesh,MeshBuilder,Material,PBRMaterial,StandardMaterial,Color3,Vector3,ShadowGenerator,DynamicTexture,Texture} from '@babylonjs/core';
+import {Scene,Mesh,MeshBuilder,Material,PBRMaterial,StandardMaterial,Color3,Vector3,Quaternion,ShadowGenerator,DynamicTexture,Texture} from '@babylonjs/core';
 type B=(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:Material,solid?:boolean)=>Mesh;
 export function industrialProps(scene:Scene,shadows:ShadowGenerator,box:B,metal:Material,rust:Material,rail:Material,concrete:Material){
  const colors=[[.42,.12,.08],[.10,.23,.39],[.15,.30,.18],[.57,.43,.12],[.45,.46,.43],[.38,.22,.11]];
@@ -23,15 +23,41 @@ export function industrialProps(scene:Scene,shadows:ShadowGenerator,box:B,metal:
  }
  function container(x:number,z:number,i:number,length=12.19,y=0){
   const h=2.59,d=2.44,m=palette[i%6],a:Mesh[]=[];
+  const doorX=x+length/2;
   const hull=box('container shell',x,y+h/2,z,length-.07,h-.12,d-.10,m,true);
   const b=(n:string,xx:number,yy:number,zz:number,w:number,hh:number,dd:number,mat:Material=m)=>a.push(box(n,xx,yy,zz,w,hh,dd,mat,false));
   for(const s of [-1,1]){
    for(let xx=-length/2+.24;xx<length/2-.16;xx+=.28)b('corrugated side',x+xx,y+h/2,z+s*(d/2-.016),.10,h-.29,.075);
    for(const yy of [.10,h-.10])b('side frame',x,y+yy,z+s*d/2,length,.17,.13,metal);
    for(const end of [-1,1]){b('corner post',x+end*(length/2-.08),y+h/2,z+s*(d/2-.08),.16,h,.16,metal);for(const yy of [.10,h-.10])b('corner casting',x+end*(length/2-.08),y+yy,z+s*(d/2-.08),.22,.20,.22,metal);}
-   b('door leaf',x+length/2+.015,y+h/2,z+s*.60,.09,h-.27,1.14);
-   for(const off of [-.30,.30]){const zz=z+s*.60+off;a.push(cyl('locking rod',x+length/2+.11,y+h/2,zz,.038,h-.39,metal));b('lock handle',x+length/2+.14,y+.86,zz+.10,.07,.07,.25,metal);}
-   for(const yy of [.35,1.25,2.17])b('door hinge',x+length/2+.10,y+yy,z+s*1.13,.14,.16,.14,metal);
+   b('door leaf',doorX+.015,y+h/2,z+s*.60,.09,h-.27,1.14);
+   // Compression gasket and raised door perimeter. Real lock gear is mounted outboard of the panel.
+   for(const zz of [s*.045,s*1.16])b('door seal',doorX+.066,y+h/2,z+zz,.026,h-.22,.028,dark);
+   for(const yy of [.14,h-.14])b('door end seal',doorX+.066,y+yy,z+s*.60,.026,.028,1.11,dark);
+   for(const off of [-.29,.29]){
+    const zz=z+s*.60+off,rx=doorX+.133;
+    a.push(cyl('galvanized locking tube',rx,y+h/2,zz,.034,h-.24,metal));
+    for(const yy of [.32,1.32,h-.32]){
+     b('guide mounting plate',doorX+.080,y+yy,zz,.045,.112,.14,metal);
+     a.push(cyl('locking tube guide collar',rx,y+yy,zz,.064,.071,metal));
+     for(const v of [-1,1])a.push(cyl('guide bolt',doorX+.110,y+yy,zz+v*.049,.017,.024,dark,'x'));
+    }
+    for(const yy of [.115,h-.115]){
+     b('forged cam keeper base',doorX+.096,y+yy,zz,.105,.105,.145,metal);
+     b('keeper jaw',doorX+.164,y+yy,zz-.052,.060,.095,.045,metal);
+     const cam=box('offset locking cam',rx+.020,y+yy,zz+.032,.078,.073,.093,dark,false);cam.rotation.x=.30;a.push(cam);
+    }
+    const hy=y+.87,dir=off<0?1:-1;
+    a.push(cyl('lever hub',rx,hy,zz,.075,.09,metal));
+    const lever=box('forged horizontal handle',doorX+.165,hy,zz+dir*.145,.047,.045,.29,metal,false);lever.rotation.x=dir*.045;a.push(lever);
+    b('handle retainer backing',doorX+.080,hy,zz+dir*.267,.045,.12,.08,metal);
+    b('handle retainer catch',doorX+.188,hy,zz+dir*.267,.075,.085,.050,dark);
+    a.push(cyl('retainer pivot',doorX+.207,hy+.026,zz+dir*.267,.023,.032,metal,'x'));
+   }
+   for(const yy of [.35,1.04,1.75,2.24]){
+    b('hinge blade',doorX+.083,y+yy,z+s*1.075,.055,.11,.21,metal);
+    a.push(cyl('hinge knuckle',doorX+.123,y+yy,z+s*1.17,.085,.19,metal),cyl('hinge pin',doorX+.123,y+yy,z+s*1.17,.038,.23,dark));
+   }
   }
   for(let zz=-.95;zz<1;zz+=.24)b('closed end rib',x-length/2,y+h/2,z+zz,.07,h-.26,.10);
   b('roof rim',x,y+h-.025,z,length,.07,d,metal);
@@ -86,6 +112,26 @@ export function industrialProps(scene:Scene,shadows:ShadowGenerator,box:B,metal:
      b('floor safety line',cx+s*4.0,.027,z,.10,.009,9,yellow);
     }
    }
+  }
+  // Open lattice roof trusses with diagonal bracing, rather than a solid beam silhouette.
+  function member(p:Vector3,q:Vector3,r:number,mat:Material){
+   const delta=q.subtract(p),o=MeshBuilder.CreateCylinder('truss diagonal',{diameter:r,height:delta.length(),tessellation:6},scene);
+   o.position.copyFrom(p.add(q).scale(.5));const dir=delta.normalize(),axis=Vector3.Cross(Vector3.Up(),dir);o.rotationQuaternion=axis.lengthSquared()<1e-8?Quaternion.RotationAxis(Vector3.Right(),dir.y<0?Math.PI:0):Quaternion.RotationAxis(axis.normalize(),Math.acos(Math.max(-1,Math.min(1,dir.y))));o.material=mat;a.push(o);
+  }
+  for(const [cx,cz,w,d,h] of [[-45,45,55,80,12],[52,48,42,62,9],[50,-50,38,48,8]]){
+   for(let z=cz-d/2+8;z<cz+d/2-5;z+=12){
+    const span=w-5,n=8,left=cx-span/2,lo=h-2.0,hi=h-.43;
+    for(let i=0;i<n;i++){const x0=left+i*span/n,x1=left+(i+1)*span/n;
+     member(new Vector3(x0,lo,z),new Vector3(x1,lo,z),.14,metal);
+     member(new Vector3(x0,hi,z),new Vector3(x1,hi,z),.14,metal);
+     member(new Vector3(x0,i%2?hi:lo,z),new Vector3(x1,i%2?lo:hi,z),.12,metal);
+     member(new Vector3(x0,lo,z),new Vector3(x0,hi,z),.095,metal);
+    }
+   }
+  }
+  for(const z of [22,62]){
+   const curve=[];for(let i=0;i<=24;i++){const t=i/24*Math.PI*1.65;curve.push(new Vector3(-35+Math.sin(t)*.24,5.91-Math.cos(t)*.24,z));}
+   const hook=MeshBuilder.CreateTube('forged crane hook',{path:curve,radius:.055,tessellation:10},scene);hook.material=metal;a.push(hook);
   }
   // Solid additional equipment placed away from the established access routes.
   for(let i=0;i<4;i++){const z=22+i*12;box('production switch cabinet',-67,1.05,z,1.25,2.1,.65,metal,true);b('cabinet face',-66.34,1.1,z,.045,1.65,.53,dark);}

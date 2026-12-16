@@ -5,5 +5,5 @@ export function coverage(x:number,z:number){
  const road=Math.min(Math.abs(x),Math.abs(z))-6.5;
  const path=smooth((road+.1)/2.3);
  const broad=noise(x*.065,z*.065)*.78+noise(x*.24+19,z*.24)*.22;
- return path*smooth((broad-.18)/.34);
+ return path*smooth((broad-.12)/.29);
 }

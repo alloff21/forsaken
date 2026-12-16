@@ -48,3 +48,6 @@ Reviewed changed shaders, fixed procedural texture generation (64x128 grain and 
 
 ## V0.2.14
 Manual change review: static bounded full-map turf generation, no camera-triggered allocations, deterministic 25cm cells (max 1,982,464 candidates), fixed stencil text, grouped static industrial meshes, no new dependencies, permissions, external domains or CSP changes. CI audit retained. High startup/GPU memory and frame-time risk remains; browser test required. Existing lockfile, independent asset pins and full penetration test remain open.
+
+## V0.2.15
+Manual change review: static bounded full-map turf (max 3,097,600 candidates), fixed geometry, fixed CC0 model IDs, existing verified importer host/path/hash/type controls; selected textures up to 2K with 16 MiB per JPG cap. Optional assets rejected individually on validation failures, no CSP/permissions/dependency changes. No new user inputs or runtime third-party calls. GPU load, optional asset availability, browser runtime, full code security audit and penetration testing unverified; npm audit gate remains. Independent asset pins and lockfile remain open.
