@@ -23,7 +23,7 @@ const LIMIT=16*1024*1024;
 async function get(url,host,max){
  const u=new URL(url);
  if(u.protocol!=='https:'||u.hostname!==host||u.username||u.password||u.port)throw Error('Rejected asset URL');
- const res=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(60000),headers:{'User-Agent':'FORSAKEN/0.4.0 (build-time CC0 asset importer)'}});
+ const res=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(60000),headers:{'User-Agent':'FORSAKEN/0.4.1 (build-time CC0 asset importer)'}});
  if(!res.ok||!res.body)throw Error('Asset HTTP '+res.status+' '+u.pathname);
  const reader=res.body.getReader(), chunks=[];let total=0;
  try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>max)throw Error('Asset size limit');chunks.push(Buffer.from(value));}}finally{await reader.cancel();}

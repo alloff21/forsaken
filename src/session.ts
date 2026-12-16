@@ -81,9 +81,11 @@ export function createTraffic(config:SessionConfig){
  return {players,bots,move,advance};
 }
 
-export function hit(source:Participant,target:Participant){
+export const damageByZone={head:100,chest:40,abdomen:30,leg:20,arm:15};
+export type Zone=keyof typeof damageByZone;
+export function hit(source:Participant,target:Participant,zone:Zone){
  if(!source.hp||!target.hp||source.team===target.team)return false;
- target.hp=Math.max(0,target.hp-(source.human?25:10));
+ target.hp=Math.max(0,target.hp-damageByZone[zone]);
  if(!target.hp)source.score++;
  return true;
 }

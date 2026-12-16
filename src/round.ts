@@ -1,5 +1,5 @@
 const preparation=3000;
-const duration=120000;
+const duration=300000;
 
 export function clock(seconds:number){
  return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
@@ -32,4 +32,8 @@ export class Round {
   this.last=now;
   return Math.max(0,this.time-Math.max(preparation,before))/1000;
  }
+}
+
+export function victorySeconds(start:number,now:number){
+ return Math.max(0,Math.ceil((start+10000-now)/1000));
 }

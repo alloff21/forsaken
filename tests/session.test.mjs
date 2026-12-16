@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Round,clock} from '../src/round.ts';
+import {Round,clock,victorySeconds} from '../src/round.ts';
 import {hit,standings,createTraffic,contactDistance,levels,patrol,roster,spawn} from '../src/session.ts';
 
 for(const mode of ['team','royale'])for(const side of ['ct','t']){
@@ -83,7 +83,7 @@ test('preparation freezes movement and does not consume playing time',()=>{
  assert.equal(r.seconds,1);
  assert.equal(r.advance(3520),.02);
  assert.equal(r.phase,'playing');
- assert.equal(clock(r.seconds),'2:00');
+ assert.equal(clock(r.seconds),'5:00');
 });
 
 test('pause preserves both preparation and play across long gaps',()=>{
@@ -94,7 +94,7 @@ test('pause preserves both preparation and play across long gaps',()=>{
  assert.equal(r.seconds,1);
  r.resume(20000);
  assert.equal(r.advance(21000),0);
- r.pause(91000);
+ r.pause(271000);
  assert.equal(clock(r.seconds),'0:50');
  r.resume(500000);
  assert.equal(r.advance(541000),41);
@@ -105,11 +105,11 @@ test('end caps elapsed time, replay gets a fresh distance and countdown',()=>{
  const r=new Round();
  r.resume(0);
  r.distance=42;
- assert.equal(r.advance(122999),119.999);
+ assert.equal(r.advance(302999),299.999);
  assert.equal(r.seconds,1);
- assert.equal(r.advance(125000),.001);
+ assert.equal(r.advance(305000),.001);
  assert.equal(r.phase,'finished');
- assert.equal(r.advance(130000),0);
+ assert.equal(r.advance(310000),0);
  assert.equal(r.seconds,0);
  const replay=new Round();
  assert.equal(replay.distance,0);
@@ -120,12 +120,12 @@ const team={mode:'team',side:'ct',difficulty:'normal'};
 test('team protection, score once and no interaction after elimination',()=>{
  const players=roster(team);
  const [me,ally,,,,enemy]=players;
- assert.equal(hit(me,ally),false);
+ assert.equal(hit(me,ally,'head'),false);
  assert.equal(ally.hp,100);
- for(let i=0;i<4;i++)assert.ok(hit(me,enemy));
+ for(let i=0;i<4;i++)assert.ok(hit(me,enemy,'abdomen'));
  assert.equal(enemy.hp,0);
- assert.equal(hit(me,enemy),false);
- assert.equal(hit(enemy,me),false);
+ assert.equal(hit(me,enemy,'abdomen'),false);
+ assert.equal(hit(enemy,me,'chest'),false);
  assert.equal(me.score,1);
  assert.equal(standings(players).outcome,'Победа');
  assert.equal(standings(players).finished,false);
@@ -169,4 +169,24 @@ test('early end preserves actual play time through pointer unlock',()=>{
  r.pause(25000);
  assert.equal(r.elapsed,10);
  assert.equal(r.phase,'finished');
+});
+
+test('victory occupies ten seconds outside round time',()=>{
+ assert.equal(victorySeconds(800,800),10);
+ assert.equal(victorySeconds(800,10799),1);
+ assert.equal(victorySeconds(800,10800),0);
+ assert.equal(victorySeconds(800,20000),0);
+});
+
+test('each zone applies the same damage to bots and humans',()=>{
+ for(const [zone,amount] of Object.entries({head:100,chest:40,abdomen:30,leg:20,arm:15})){
+  for(const human of [true,false]){
+   const players=roster(team);
+   const from=players[human?0:5],to=players[human?5:0];
+   assert.ok(hit(from,to,zone));
+   assert.equal(to.hp,100-amount);
+   assert.equal(from.score,Number(zone==='head'));
+   if(!to.hp)assert.equal(hit(from,to,zone),false);
+  }
+ }
 });

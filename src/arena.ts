@@ -1,7 +1,8 @@
 import {Color3,MeshBuilder,Ray,Vector3,type Scene,type UniversalCamera} from '@babylonjs/core';
-import {hit,standings,type createTraffic,type SessionConfig} from './session';
+import {type Zone,hit,standings,type createTraffic,type SessionConfig} from './session';
 
 type Traffic=ReturnType<typeof createTraffic>;
+const names:Record<Zone,string>={head:'Голова',chest:'Грудь',abdomen:'Живот',leg:'Нога',arm:'Рука'};
 const pace={beginner:2.6,easy:2.2,normal:1.8,hard:1.5,expert:1.2};
 
 export function createArena(scene:Scene,camera:UniversalCamera){
@@ -24,6 +25,7 @@ export function createArena(scene:Scene,camera:UniversalCamera){
   const {players,bots}=traffic,me=players[0];
   const team=config.mode==='team';
   const next=players.map((_,i)=>i?1+i*.27:0);
+  const turns=players.map((_,i)=>i);
   const positions=players.map(()=>Vector3.Zero());
   let time=0,flash=0,marker=0,message=0;
   let board=standings(players);
@@ -36,21 +38,18 @@ export function createArena(scene:Scene,camera:UniversalCamera){
   function report(text:string){
    notice.textContent=text;message=time+1.4;
   }
-  // Test finite game-space volumes, then the factory collision geometry.
+  // The closest surface wins, including scenery and protected teammates.
   function pulse(i:number,origin:Vector3,dir:Vector3,range:number){
-   let target=-1,length=range;
-   for(const [j,p] of players.entries()){
-    if(i===j||!p.hp)continue;
-    const diff=positions[j].subtract(origin);
-    const along=Vector3.Dot(diff,dir);
-    if(along<=0)continue;
-    const offset=diff.subtract(dir.scale(along));
-    const radius=Math.abs(offset.y)>.54?.18:.32;
-    if(Math.abs(offset.y)>.88||Math.hypot(offset.x,offset.z)>radius)continue;
-    if(along<length){target=j;length=along;}
-   }
-   const wall=scene.pickWithRay(new Ray(origin,dir,length),mesh=>mesh.checkCollisions);
-   if(wall?.hit&&wall.distance<length){target=-1;length=wall.distance;}
+   const pick=scene.pickWithRay(new Ray(origin,dir,range),mesh=>{
+    if(mesh.checkCollisions)return true;
+    const id=mesh.metadata?.actor;
+    if(id===i||!players[id]?.hp)return false;
+    mesh.computeWorldMatrix(true);
+    return true;
+   });
+   const mesh=pick?.pickedMesh;
+   const target:number=mesh?.metadata?.actor??-1;
+   const length=pick?.hit?pick.distance:range;
    const end=origin.add(dir.scale(length));
    const line=traces[i];
    line.color=Color3.FromHexString(i===0?'#fff5b0':players[i].team===me.team?'#61ceff':'#ff743a');
@@ -59,15 +58,17 @@ export function createArena(scene:Scene,camera:UniversalCamera){
    line.setEnabled(true);
    if(target<0)return;
    const victim=players[target];
-   if(!hit(players[i],victim)){
+   let zone:Zone=mesh!.metadata.zone;
+   if(zone==='chest'&&pick!.pickedPoint!.y<mesh!.getAbsolutePosition().y-.1)zone='abdomen';
+   if(!hit(players[i],victim,zone)){
     if(!i)report('Союзник');
     return;
    }
    if(!target)flash=time+.32;
-   if(!i){marker=time+.18;report(label(target)+' · '+victim.hp+' HP');}
+   if(!i){marker=time+.18;report(names[zone]+' · '+victim.hp+' HP');}
    if(!victim.hp){
     board=standings(players);
-    report(label(i)+'  ›  '+label(target)+(i?'':'   +1'));
+    report(label(i)+'  ›  '+label(target)+(i?'':' · '+names[zone]+'   +1'));
    }
   }
   function update(dt:number,body:Vector3,fire:boolean){
@@ -96,15 +97,22 @@ export function createArena(scene:Scene,camera:UniversalCamera){
      if(d<closest){closest=d;enemy=j;}
     }
     if(enemy<0){next[i]=time+.45;bot.facing=null;continue;}
-    const direction=positions[enemy].subtract(origin).normalize();
+    // Vary the point on the visible figure across successive bot turns.
+    const aim=positions[enemy].subtract(origin);
+    aim.y+=[.31,.1,-.28,.4,.03,.24,-.44,.7][turns[i]++%8];
+    const direction=aim.normalize();
     bot.facing=Math.atan2(direction.x,direction.z);
     next[i]=time+pace[config.difficulty];
-    pulse(i,origin,direction,closest+.01);
+    pulse(i,origin,direction,closest+.8);
    }
    for(const [i,line] of traces.entries()){
     if(time>=next[i]-(i?pace[config.difficulty]:.2)+.09)line.setEnabled(false);
    }
    const ally=!me.hp&&bots.find(b=>b.member.hp&&b.member.team===me.team);
+   if(!me.hp&&!ally){
+    camera.position.copyFrom(body).addInPlaceFromFloats(0,2.1,0);
+    camera.rotation.x=1.35;
+   }
    if(ally)camera.position.copyFrom(positions[ally.index]).addInPlaceFromFloats(0,1.3,0);
    panel.hidden=false;
    panel.textContent=(me.hp?me.hp+' HP':'Вы выбыли')+'   ·   Очки '+me.score+'   ·   '+scores();

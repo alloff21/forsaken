@@ -74,3 +74,6 @@ Reviewed client input, DOM writes, timing, pointer lock, asset requests, depende
 
 ## V0.4.0
 Reviewed client controls, DOM output, scene selection, simulation, asset handling, dependencies and workflow permissions. Mouse events apply only during a local round. Health and scores come from a fixed ten-member roster and labels use textContent. Ten reusable lines bound the effect pool. No new dependencies, remote requests, storage, permissions, secrets or CSP changes. npm audit --audit-level=high found zero vulnerabilities with a temporary lock. The build passed with a large bundle warning. Client results remain untrusted for any future networked matches. Existing unpinned package ranges and deployment action remain supply chain risks.
+
+## V0.4.1
+Reviewed input and pointer lock, scene metadata and mesh selection, DOM writes, client state, asset loading, dependencies and deployment configuration. Zone labels and damage values are local constants. Timers use the existing render loop. The reused player figure adds a bounded set of meshes. No additional privileges, network endpoints, dependencies, storage or CSP changes. npm audit --audit-level=high reported zero vulnerabilities with a temporary lock. The production build still warns about bundle size. Unpinned dependency ranges and client-side scoring remain unsuitable for authoritative networked matches.

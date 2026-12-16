@@ -1,5 +1,5 @@
 import {createArena} from './arena';
-import {Round,clock} from './round';
+import {Round,clock,victorySeconds} from './round';
 import {createPatrol} from './patrol';
 import {spawn,levels,type SessionConfig} from './session';
 import {daylight,skyDome} from './daylight';
@@ -64,11 +64,15 @@ const setup=document.getElementById('setup')!;
 function title(config:SessionConfig){
  return (config.mode==='team'?'5 × 5 · '+config.side.toUpperCase():'Каждый за себя')+' · '+levels[config.difficulty];
 }
+const victory=document.getElementById('victory')!;
+const returnTime=document.getElementById('returnTime')!;
+let victoryStart:number|null=null;
 function showResults(){
  if(!round||!current||!game)return;
  const result=game.result();
  document.getElementById('outcome')!.textContent=result.outcome;
  document.getElementById('score')!.textContent=result.detail;
+ menu.hidden=false;
  resume.hidden=true;
  setup.hidden=true;
  results.hidden=false;
@@ -133,7 +137,13 @@ document.addEventListener('pointerlockchange',()=>{
   arena.hide();
   round?.pause(performance.now());
   ready.hidden=timer.hidden=true;
-  if(round?.phase==='finished')showResults();
+  if(round?.phase==='finished'){
+   if(game?.result().outcome==='Победа'){
+    victoryStart=performance.now();
+    menu.hidden=true;
+    victory.hidden=false;
+   }else showResults();
+  }
  }
 });
 document.addEventListener('visibilitychange',()=>{
@@ -200,16 +210,30 @@ function step(dt:number){
  else {grounded=false;if(dy>0&&actual<dy-.0001)verticalVelocity=0;}
  if(body.position.y<-10){body.position.set(0,.85,-18);verticalVelocity=0;grounded=false;groundGrace=0;jumpBuffer=0;}
 }
+let previousFrame=performance.now();
 engine.runRenderLoop(()=>{
+ const now=performance.now();
+ const frameTime=(now-previousFrame)/1000;
+ previousFrame=now;
+ if(victoryStart!==null){
+  const seconds=victorySeconds(victoryStart,now);
+  returnTime.textContent='До итогов · '+seconds+' с';
+  if(!seconds){
+   victoryStart=null;
+   victory.hidden=true;
+   showResults();
+  }
+ }
  if(active){
   const dt=round?round.advance(performance.now()):engine.getDeltaTime()/1000;
   accumulator+=Math.min(dt,.05);
   while(accumulator>=FIXED_DT){step(FIXED_DT);accumulator-=FIXED_DT;}
   if(round&&traffic&&game){
    camera.position.copyFrom(body.position).y+=.78;
+   patrol.update(traffic,body.position,camera.rotation.y);
    if(round.phase==='playing'&&game.update(dt,body.position,held||clicked))round.finish();
    clicked=false;
-   patrol.update(traffic);
+
    ready.hidden=round.phase!=='ready';
    timer.hidden=round.phase!=='playing';
    if(!ready.hidden)count.textContent=String(round.seconds);
@@ -223,9 +247,10 @@ engine.runRenderLoop(()=>{
    }
   }
  }else accumulator=0;
+ if(traffic&&(active||round?.phase==='finished'))patrol.falls(traffic,frameTime);
  if(!traffic)camera.position.copyFrom(body.position).y+=.78;
  scene.render();
  document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;
- status.textContent=active?'V0.4.0 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.4.0';
+ status.textContent=active?'V0.4.1 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.4.1';
 });
 window.addEventListener('resize',()=>engine.resize());
