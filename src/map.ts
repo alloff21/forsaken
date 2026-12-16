@@ -1,4 +1,5 @@
 import {Scene, MeshBuilder, StandardMaterial, Material, PBRMaterial, Color3, Vector3, ShadowGenerator, VertexBuffer} from '@babylonjs/core';
+import {industrialProps} from './industrialProps';
 import {clayMaterial} from './debris';
 import {addTurf} from './turf';
 import {buildArtPilot,landscapeMaterial} from './artPilot';
@@ -171,17 +172,14 @@ box(name+' side lintel',x+side*w/2,(h+3.5)/2,z,.5,h-3.5,6,steel);for(const offse
   pump.position.set(x,1.25,-60);pump.material=pipe;pump.checkCollisions=true;shadows.addShadowCaster(pump);
   box('pipe',x,3.1,-60, .5,.5,13,pipe,false);
  }
- for(let i=0;i<8;i++){box('container',90,1.3,-80+i*9,12,2.6,3,sheet);}
+ const props=industrialProps(scene,shadows,box,steel,rust,rail,concrete);
+ for(let i=0;i<8;i++)props.container(90,-80+i*9,i,i%3===0?6.06:12.19);
+ props.interior();
  for(let i=0;i<5;i++){const tank=MeshBuilder.CreateCylinder('tank',{height:9,diameter:8,tessellation:24},scene);tank.position=new Vector3(-100,4.5,-65+i*15);tank.material=sheet;tank.receiveShadows=true;tank.checkCollisions=true;shadows.addShadowCaster(tank);}
  for(const s of [-1,1]){box('boundary',s*174,2,0,.4,4,350,concrete);box('boundary',0,2,s*174,350,4,.4,concrete);}
- for(let i=0;i<20;i++){box('rail sleeper',-110+i*10,.15,125,2,.3,5,concrete);}
+ for(let i=0;i<140;i++){box('rail sleeper',-119+i*1.5,.15,125,.26,.3,4.1,concrete,false);}
  for(const z of [123.5,126.5])box('rail',-15,.4,z,210,.25,.15,rail);
- for(let i=0;i<6;i++){
-  const x=-100+i*18;
-  box('wagon chassis',x,.85,125,14,.5,3.2,steel);
-  box('freight wagon',x,2.45,125,13.8,2.7,3.2,rust);
-  for(const off of [-1,1])box('wagon bogie',x+off*4,.45,125,2.2,.6,3,steel);
- }
+ for(let i=0;i<6;i++)props.wagon(-100+i*18,125,i);
  // Exterior details along unused yard margins.
  for(let i=0;i<10;i++){
   const z=-110+i*22;

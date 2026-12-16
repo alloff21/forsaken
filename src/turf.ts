@@ -44,22 +44,22 @@ export function addTurf(scene:Scene){
  }
  ctx.putImageData(im,0,0);grain.update(false);mat.setTexture('grain',grain);
  const camera=scene.activeCamera;
- const tiles=new Map<string,Mesh[]>();let frame=0;
+ 
  const allowed=(x:number,z:number)=>Math.abs(x)<169&&Math.abs(z)<169&&Math.min(Math.abs(x),Math.abs(z))>6.9&&
  ![[-45,45,28,40.5],[52,48,21.5,31.5],[-48,-48,16.5,19.5],[50,-50,19.5,24.5],[-90,-132.5,24,11],[90,-49,9,38],[-100,-35,7,40],[-15,125,110,5]].some(([cx,cz,rx,rz])=>Math.abs(x-cx)<rx&&Math.abs(z-cz)<rz);
  function rng(seed:number){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
  function template(variant:number){
   const pos:number[]=[],idx:number[]=[],uv:number[]=[],normals:number[]=[];
   const r=rng(9817+variant*729);
-  // 14 very narrow blades per tuft, curved along four sections with a central crease.
+  // 14 very narrow blades per tuft, curved along three sections with a central crease.
   for(let b=0;b<14;b++){
    const a=r()*6.283,dx=Math.cos(a),dz=Math.sin(a),w=.0016+r()*.0022,h=.065+r()*.115,lean=h*(.25+r()*.75);
    const ox=(r()-.5)*.085,oz=(r()-.5)*.085,j=pos.length/3;
-   for(let s=0;s<4;s++){
-    const t=s/3,ww=w*Math.max(.04,1-t*t),cx=ox+dx*lean*t*t,cz=oz+dz*lean*t*t,cy=h*t;
+   for(let s=0;s<3;s++){
+    const t=s/2,ww=w*Math.max(.04,1-t*t),cx=ox+dx*lean*t*t,cz=oz+dz*lean*t*t,cy=h*t;
     pos.push(cx-dz*ww,cy,cz+dx*ww,cx+dx*ww*.35,cy,cz+dz*ww*.35,cx+dz*ww,cy,cz-dx*ww);
     uv.push(0,t,.5,t,1,t);
-    if(s<3){const k=j+s*3;idx.push(k,k+3,k+1,k+1,k+3,k+4,k+1,k+4,k+2,k+2,k+4,k+5);}
+    if(s<2){const k=j+s*3;idx.push(k,k+3,k+1,k+1,k+3,k+4,k+1,k+4,k+2,k+2,k+4,k+5);}
    }
   }
   VertexData.ComputeNormals(pos,idx,normals);
@@ -70,12 +70,12 @@ export function addTurf(scene:Scene){
  function tile(tx:number,tz:number){
   const matrices:number[][]=[[],[],[]];
   const r=rng((Math.imul(tx,73856093)^Math.imul(tz,19349663)^87531)>>>0);
-  // Jittered 10cm cells: up to 100 tufts/m² before coverage and exclusions.
-  const cells=80;
+  // Jittered 25cm cells: up to 16 tufts/m² before coverage and exclusions. Full-map static test.
+  const cells=32;
   for(let iz=0;iz<cells;iz++)for(let ix=0;ix<cells;ix++){
-   const x=tx*8+(ix+r())*.1,z=tz*8+(iz+r())*.1;
+   const x=tx*8+(ix+r())*.25,z=tz*8+(iz+r())*.25;
    if(!allowed(x,z)||r()>coverage(x,z)*.85)continue;
-   const lush=noise(x*.16+7,z*.16),s=.68+r()*.62;
+   const lush=noise(x*.16+7,z*.16),s=.90+r()*.65;
    matrices[Math.floor(r()*3)].push(...Matrix.Compose(new Vector3(s,s*(.7+lush*.55),s),Quaternion.RotationYawPitchRoll(r()*6.283,0,0),new Vector3(x,pilotHeight(x,z)+.004,z)).toArray());
   }
   const meshes:Mesh[]=[];
@@ -84,20 +84,7 @@ export function addTurf(scene:Scene){
   }
   return meshes;
  }
- function update(){
-  if(!camera)return;
-  mat.setVector3('eye',camera.position);
-  const tx=Math.floor(camera.position.x/8),tz=Math.floor(camera.position.z/8);
-  const wanted=new Set<string>(),pending:{x:number,z:number,d:number}[]=[];
-  for(let z=tz-2;z<=tz+2;z++)for(let x=tx-2;x<=tx+2;x++){
-   const d=Math.hypot((x+.5)*8-camera.position.x,(z+.5)*8-camera.position.z);
-   // Limit heavy near-field geometry to a small radius; distant grass is represented by ground photos and existing glTF plants.
-   if(d>13)continue;const k=x+':'+z;wanted.add(k);if(!tiles.has(k))pending.push({x,z,d});
-  }
-  for(const [k,meshes] of tiles)if(!wanted.has(k)){for(const m of meshes)m.dispose();tiles.delete(k);}
-  pending.sort((a,b)=>a.d-b.d);
-  // At most one new tile per update to avoid a long frame on movement.
-  const next=pending[0];if(next)tiles.set(next.x+':'+next.z,tile(next.x,next.z));
- }
- scene.onBeforeRenderObservable.add(()=>{if(camera)mat.setVector3('eye',camera.position);if(++frame%6===1)update();});
+ // Build all eligible tiles once, before the player starts. No distance-based activation, disposal or regeneration.
+ for(let tz=-22;tz<=21;tz++)for(let tx=-22;tx<=21;tx++)tile(tx,tz);
+ scene.onBeforeRenderObservable.add(()=>{if(camera)mat.setVector3('eye',camera.position);});
 }

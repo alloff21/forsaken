@@ -29,8 +29,8 @@ export function addGrass(scene:Scene){
   if(allowed(x,z)&&rnd()<density)sites.push([x,z]);
  }
  // The imported assets are normalized to realistic plant height and instanced in spatial tiles.
- // Limit visible high-detail models to the player's immediate surroundings.
- const camera=scene.activeCamera;
+ // All plant batches remain enabled; Babylon frustum culling only.
+ 
  for(const [variant,id] of ['grass_medium_01','weed_plant_02'].entries()){
   void SceneLoader.ImportMeshAsync('',import.meta.env.BASE_URL+'assets/models/'+id+'/','model.gltf',scene).then(result=>{
    const parts=result.meshes.filter((m):m is Mesh=>m instanceof Mesh&&m.getTotalVertices()>0);
@@ -42,8 +42,8 @@ export function addGrass(scene:Scene){
    const normalize=Matrix.Translation(-center.x,-center.y,-center.z).multiply(Matrix.Scaling((variant===0?.48:.60)/height,(variant===0?.48:.60)/height,(variant===0?.48:.60)/height));
    const batches=new Map<string,{center:Vector3,matrices:number[]}>();
    for(let i=variant;i<sites.length;i+=variant===0?2:6){
-    const [x,z]=sites[i],s=.65+rnd()*.85,kx=Math.floor(x/20),kz=Math.floor(z/20),key=kx+':'+kz;
-    let batch=batches.get(key);if(!batch){batch={center:new Vector3(kx*20+10,0,kz*20+10),matrices:[]};batches.set(key,batch);}
+    const [x,z]=sites[i],s=.65+rnd()*.85,kx=Math.floor(x/40),kz=Math.floor(z/40),key=kx+':'+kz;
+    let batch=batches.get(key);if(!batch){batch={center:new Vector3(kx*40+20,0,kz*40+20),matrices:[]};batches.set(key,batch);}
     batch.matrices.push(...Matrix.Compose(new Vector3(s,s,s),Quaternion.RotationYawPitchRoll(rnd()*Math.PI*2,0,0),new Vector3(x,pilotHeight(x,z)+.008,z)).toArray());
    }
    for(const p of parts){
@@ -58,7 +58,7 @@ export function addGrass(scene:Scene){
      rendered.push({mesh:m,center:batch.center});
     }
     p.setEnabled(false);
-    let frame=0;scene.onBeforeRenderObservable.add(()=>{if(++frame%12!==1||!camera)return;for(const b of rendered)b.mesh.setEnabled(Vector3.DistanceSquared(camera.position,b.center)<65*65);});
+    for(const b of rendered)b.mesh.setEnabled(true);
    }
   }).catch(error=>console.error('Plant asset failed:',id,error));
  }
