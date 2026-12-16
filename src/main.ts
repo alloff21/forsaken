@@ -53,6 +53,8 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>{keys.clear();jumpBuffer=0;});
 const FIXED_DT=1/120;
+// Babylon leaves a small clearance above a surface after a collision.
+const FLOOR_CLEARANCE=Engine.CollisionsEpsilon*10*body.ellipsoid.y+1e-5;
 let accumulator=0;
 function step(dt:number){
  const yaw=camera.rotation.y;
@@ -74,6 +76,9 @@ function step(dt:number){
  if(jumpBuffer>0&&groundGrace>0){
   verticalVelocity=6.2;grounded=false;groundGrace=0;jumpBuffer=0;
  }else jumpBuffer=Math.max(0,jumpBuffer-dt);
+ // Reapplying gravity across this gap made the camera bounce every four ticks.
+ // Probe after horizontal movement so slopes and ledges still use the solver.
+ if(grounded&&supported&&normal.y>.99999&&Math.abs(floor.distance-body.ellipsoid.y)<=FLOOR_CLEARANCE)return;
  verticalVelocity=Math.max(-25,verticalVelocity-18*dt);
  const before=body.position.y, dy=verticalVelocity*dt;
  body.moveWithCollisions(new Vector3(0,dy,0));
@@ -91,6 +96,6 @@ engine.runRenderLoop(()=>{
  camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));
  scene.render();
  document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;
- status.textContent=active?'V0.2.17 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.2.17';
+ status.textContent=active?'V0.2.18 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.2.18';
 });
 window.addEventListener('resize',()=>engine.resize());

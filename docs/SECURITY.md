@@ -59,3 +59,6 @@ Outstanding risks include decoded model/texture resource costs, upstream metadat
 
 ## V0.2.17
 Checked the source tree for DOM and dynamic execution sinks, external I/O, storage and asset paths. Reviewed the new shaders, geometry batching, image inputs and existing package and workflow settings. The HDR download has a 2 MiB limit and pinned SHA-256, with the existing HTTPS allowlist and redirect rejection. No new runtime domains, permissions or dependencies. The shade texture is bounded at 2048². Shrubs use the existing glTF importer. The client loads files from its own origin. npm audit --audit-level=high returned zero vulnerabilities against a fresh temporary lock. Remaining concerns include GPU memory for larger textures, dependency version drift, and no independent pins for most source assets. No penetration test performed.
+
+## V0.2.18
+Reviewed the fixed-step controller change and rechecked source and importer I/O, DOM sinks, package and deployment changes. The guard uses local collision data after movement and jump processing. No new inputs, package versions, permissions, CSP or asset source changes. Production build passed. npm audit --audit-level=high found zero vulnerabilities with a temporary lock for the unchanged dependencies. Previously listed supply-chain risks remain.
