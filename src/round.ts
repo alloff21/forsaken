@@ -1,0 +1,31 @@
+const preparation=3000;
+const duration=120000;
+
+export function clock(seconds:number){
+ return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+}
+
+export class Round {
+ static readonly duration=duration/1000;
+ private time=0;
+ private last:number|null=null;
+ distance=0;
+ get phase(){
+  if(this.time<preparation)return 'ready';
+  return this.time<preparation+duration?'playing':'finished';
+ }
+ get seconds(){
+  return Math.ceil(((this.phase==='ready'?preparation:preparation+duration)-this.time)/1000);
+ }
+ resume(now:number){this.last=now;}
+ pause(now:number){this.advance(now);this.last=null;}
+ // Only the playing portion of a frame can move participants. The clock
+ // tracks real active time even when physics has to cap catch-up steps.
+ advance(now:number){
+  if(this.last===null)return 0;
+  const before=this.time;
+  this.time=Math.min(preparation+duration,before+Math.max(0,now-this.last));
+  this.last=now;
+  return Math.max(0,this.time-Math.max(preparation,before))/1000;
+ }
+}

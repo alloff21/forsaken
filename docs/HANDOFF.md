@@ -113,3 +113,9 @@ Five Node tests passed. Chromium rendered the team setup, four teammates and fiv
 The user confirmed mode selection and visible bots in V0.3.0 and reported walking through them. All nine patrols now check player contact at each fixed step. The player can slide around a figure. A blocked figure pauses its animation and route clock until the player moves away. Patrols still follow separated lanes and do not plan detours. Exploration has no active figures.
 
 Nine session tests passed. Chromium simulation checks covered both team sides and free-for-all, including running, jumping, stepping aside and resuming movement. Minimum horizontal separation was 0.73 m. A close-up confirmed opaque body materials. MacBook Air M3 performance remains unverified.
+
+## 13. V0.3.2 — timed training
+
+User accepted V0.3.1 contact. Both practice modes now have three seconds of preparation followed by two minutes of movement. These are initial tuning values. Exploration remains untimed. Losing pointer lock pauses the clock. At timeout the game releases the mouse and reports the active configuration, duration and actual horizontal distance travelled. Replay reuses the configuration with fresh positions and statistics. Stage 4 will introduce gameplay interactions, scoring and win conditions.
+
+Production build and all 12 Node tests passed. Chromium with accelerated time and rendering limited to capture verified countdown, movement, pointer unlock, resume, time expiry, replay (2 m reset to 0 m), free-for-all and untimed exploration. Captured the results screen at 800 × 450. No real-time performance measurement on M3.

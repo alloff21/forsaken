@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {Round,clock} from '../src/round.ts';
 import {createTraffic,contactDistance,levels,patrol,roster,spawn} from '../src/session.ts';
 
 for(const mode of ['team','royale'])for(const side of ['ct','t']){
@@ -72,3 +73,45 @@ for(const mode of ['team','royale'])for(const side of ['ct','t']){
   }
  });
 }
+
+
+test('preparation freezes movement and does not consume playing time',()=>{
+ const r=new Round();
+ r.resume(500);
+ assert.equal(r.seconds,3);
+ assert.equal(r.advance(3499),0);
+ assert.equal(r.seconds,1);
+ assert.equal(r.advance(3520),.02);
+ assert.equal(r.phase,'playing');
+ assert.equal(clock(r.seconds),'2:00');
+});
+
+test('pause preserves both preparation and play across long gaps',()=>{
+ const r=new Round();
+ r.resume(0);
+ r.pause(2000);
+ assert.equal(r.advance(20000),0);
+ assert.equal(r.seconds,1);
+ r.resume(20000);
+ assert.equal(r.advance(21000),0);
+ r.pause(91000);
+ assert.equal(clock(r.seconds),'0:50');
+ r.resume(500000);
+ assert.equal(r.advance(541000),41);
+ assert.equal(clock(r.seconds),'0:09');
+});
+
+test('end caps elapsed time, replay gets a fresh distance and countdown',()=>{
+ const r=new Round();
+ r.resume(0);
+ r.distance=42;
+ assert.equal(r.advance(122999),119.999);
+ assert.equal(r.seconds,1);
+ assert.equal(r.advance(125000),.001);
+ assert.equal(r.phase,'finished');
+ assert.equal(r.advance(130000),0);
+ assert.equal(r.seconds,0);
+ const replay=new Round();
+ assert.equal(replay.distance,0);
+ assert.equal(replay.phase,'ready');
+});

@@ -1,12 +1,21 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self' blob:"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FORSAKEN • V0.3.1</title></head><body>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self' blob:"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FORSAKEN • V0.3.2</title></head><body>
 <canvas id="world"></canvas>
 <div id="hud" hidden><span id="fps"></span><span id="status"></span><span id="match"></span></div>
 <div id="cross" hidden>+</div>
+<div id="timer" hidden></div>
+<div id="ready" hidden>Подготовка<strong id="count"></strong></div>
 <section id="menu">
  <div class="panel">
-  <header>ЗАВОД &nbsp; / &nbsp; 01 <span>V0.3.1</span></header>
+  <header>ЗАВОД &nbsp; / &nbsp; 01 <span>V0.3.2</span></header>
   <h1>FORSAKEN</h1>
   <button id="resume" hidden>Продолжить</button>
+  <section id="results" hidden>
+   <h2>Раунд завершён</h2>
+   <p id="summary"></p>
+   <dl><div><dt>Время</dt><dd id="duration"></dd></div><div><dt>Пройдено</dt><dd id="distance"></dd></div></dl>
+   <button id="repeat">Повторить раунд</button>
+   <button id="back">В меню</button>
+  </section>
   <fieldset id="setup">
    <legend>Новая сессия</legend>
    <label>Режим<select id="mode">

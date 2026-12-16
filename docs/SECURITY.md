@@ -68,3 +68,6 @@ Reviewed client entry points, DOM, storage, asset requests and package and deplo
 
 ## V0.3.1
 Reviewed client inputs, DOM operations, storage, asset loading, dependencies and deployment configuration. Contact checks use fixed local positions and a bounded roster. No new permissions, network requests, dependencies or CSP changes. The development server's inline style injection remains blocked by CSP. The production build and nine session tests passed. npm audit --audit-level=high found zero vulnerabilities with a temporary lock. Existing supply chain and client authority risks remain.
+
+## V0.3.2
+Reviewed client input, DOM writes, timing, pointer lock, asset requests, dependencies and workflow permissions. The clock uses performance.now and only runs during local training with pointer lock. Results use textContent and stay in memory. No new network access, storage, permissions, dependencies or CSP changes. npm audit --audit-level=high found zero vulnerabilities with a temporary lock. Timings and distances are client-controlled and unsuitable for authoritative multiplayer scoring. Unpinned dependency ranges and the large client bundle remain.

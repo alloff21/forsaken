@@ -1,3 +1,4 @@
+import {Round,clock} from './round';
 import {createPatrol} from './patrol';
 import {spawn,levels,type SessionConfig} from './session';
 import {daylight,skyDome} from './daylight';
@@ -46,7 +47,28 @@ for(const [id,title] of Object.entries(levels))level.add(new Option(title,id));
 level.value='normal';
 let current:SessionConfig|null=null;
 let traffic:ReturnType<typeof patrol.start>=null;
-let elapsed=0;
+let round:Round|null=null;
+const timer=document.getElementById('timer')!;
+const ready=document.getElementById('ready')!;
+const count=document.getElementById('count')!;
+const results=document.getElementById('results')!;
+const setup=document.getElementById('setup')!;
+function title(config:SessionConfig){
+ return (config.mode==='team'?'5 × 5 · '+config.side.toUpperCase():'Каждый за себя')+' · '+levels[config.difficulty];
+}
+function showResults(){
+ if(!round||!current)return;
+ resume.hidden=true;
+ setup.hidden=true;
+ results.hidden=false;
+ document.getElementById('summary')!.textContent=title(current);
+ document.getElementById('duration')!.textContent=clock(Round.duration);
+ document.getElementById('distance')!.textContent=Math.round(round.distance)+' м';
+}
+document.getElementById('repeat')!.onclick=()=>{pending=current;enter();};
+document.getElementById('back')!.onclick=()=>{
+ results.hidden=true;setup.hidden=false;error.textContent='';
+};
 let pending:SessionConfig|null|undefined;
 function describe(){
  const explore=mode.value==='explore';
@@ -55,7 +77,7 @@ function describe(){
  start.textContent=explore?'Исследовать завод':'Начать тренировку';
  document.querySelector('#description')!.textContent=explore?'Свободная прогулка по заводу без ботов.':
   (mode.value==='team'?'Вы, 4 союзника и 5 соперников. ':'Вы и 9 независимых соперников. ')+
-  'Проверка расстановки без боя. Сложность меняет скорость патрулей.';
+  'Раунд без боя · '+clock(Round.duration)+'. Сложность меняет скорость патрулей.';
 }
 mode.onchange=describe;describe();
 function lockFailed(){
@@ -80,7 +102,9 @@ document.addEventListener('pointerlockchange',()=>{
  for(const id of ['hud','cross'])document.getElementById(id)!.hidden=!active;
  keys.clear();jumpBuffer=0;accumulator=0;
  if(active&&pending!==undefined){
-  current=pending;pending=undefined;elapsed=0;
+  current=pending;pending=undefined;
+  round=current?new Round():null;
+  results.hidden=true;setup.hidden=false;
   traffic=patrol.start(current);
   const point=current?spawn(current):{x:-5,z:12,yaw:Math.atan2(-11,8)};
   body.position.set(point.x,.85,point.z);body.computeWorldMatrix(true);
@@ -88,8 +112,18 @@ document.addEventListener('pointerlockchange',()=>{
   grounded=false;groundGrace=0;verticalVelocity=0;
   match.hidden=!current;
   resume.hidden=false;
-  resume.textContent='Продолжить · '+(current?(current.mode==='team'?'5 × 5 · '+current.side.toUpperCase():'Каждый за себя'):'Исследование');
+  match.textContent=current?title(current):'';
+  resume.textContent='Продолжить · '+(current?title(current):'Исследование');
  }
+ if(active)round?.resume(performance.now());
+ else{
+  round?.pause(performance.now());
+  ready.hidden=timer.hidden=true;
+  if(round?.phase==='finished')showResults();
+ }
+});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&active)document.exitPointerLock();
 });
 document.addEventListener('pointerlockerror',lockFailed);
 document.addEventListener('mousemove',e=>{
@@ -101,6 +135,7 @@ document.addEventListener('mousemove',e=>{
 window.addEventListener('keydown',e=>{
  if(!active)return;
  if(['Space','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code))e.preventDefault();
+ if(round?.phase==='ready'&&e.code==='Space')return;
  if(!['Space','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code))return;
  keys.add(e.code);if(e.code==='Space'&&!e.repeat)jumpBuffer=.18;
 });
@@ -120,7 +155,9 @@ function step(dt:number){
  const dz=(Math.cos(yaw)*forward-Math.sin(yaw)*right)/length*speed*dt;
  const horizontal=new Vector3(dx,0,dz);
  traffic?.move(body.position,horizontal);
+ const {x,z}=body.position;
  body.moveWithCollisions(horizontal);
+ if(round)round.distance+=Math.hypot(body.position.x-x,body.position.z-z);
  traffic?.advance(body.position,dt);
  body.computeWorldMatrix(true);
  // A short downward probe makes grounding independent of tiny collision displacements.
@@ -147,17 +184,27 @@ function step(dt:number){
 }
 engine.runRenderLoop(()=>{
  if(active){
-  accumulator+=Math.min(engine.getDeltaTime()/1000,.05);
-  while(accumulator>=FIXED_DT){step(FIXED_DT);elapsed+=FIXED_DT;accumulator-=FIXED_DT;}
-  if(current&&traffic){
+  const dt=round?round.advance(performance.now()):engine.getDeltaTime()/1000;
+  accumulator+=Math.min(dt,.05);
+  while(accumulator>=FIXED_DT){step(FIXED_DT);accumulator-=FIXED_DT;}
+  if(round&&traffic){
    patrol.update(traffic);
-   const name=current.mode==='team'?'5 × 5 · '+current.side.toUpperCase():'Каждый за себя';
-   match.textContent=name+' · '+levels[current.difficulty]+' · '+Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0');
+   ready.hidden=round.phase!=='ready';
+   timer.hidden=round.phase!=='playing';
+   if(!ready.hidden)count.textContent=String(round.seconds);
+   if(!timer.hidden){
+    timer.textContent=clock(round.seconds);
+    timer.classList.toggle('urgent',round.seconds<=10);
+   }
+   if(round.phase==='finished'){
+    active=false;
+    document.exitPointerLock();
+   }
   }
  }else accumulator=0;
  camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));
  scene.render();
  document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;
- status.textContent=active?'V0.3.1 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.3.1';
+ status.textContent=active?'V0.3.2 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.3.2';
 });
 window.addEventListener('resize',()=>engine.resize());
