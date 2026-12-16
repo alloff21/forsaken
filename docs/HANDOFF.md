@@ -107,3 +107,9 @@ Regression check in Chromium with the real scene and fixed 120 Hz simulation. Af
 The user confirmed the idle camera fix and accepted stage 2. See ROADMAP.md for the proposed sequence after the environment milestone. Stage 3 begins with local team and individual practice. The original factory exploration start remains available. The session configuration is applied on successful pointer lock. Esc pauses simulation, resume preserves positions, new sessions reset the player and reuse nine figures. Difficulty currently controls movement speed only. Participants patrol separate lanes without combat, pathfinding, physical player interaction, scores or win conditions. Next work is the round lifecycle.
 
 Five Node tests passed. Chromium rendered the team setup, four teammates and five opposing figures. A separate simulation check in Chromium with rendering skipped verified moving actors, frozen state during pause, resume, mode switches, disabled actors during exploration and no duplicates after restarting. Software rendering does not establish M3 performance.
+
+## 12. V0.3.1 — player contact
+
+The user confirmed mode selection and visible bots in V0.3.0 and reported walking through them. All nine patrols now check player contact at each fixed step. The player can slide around a figure. A blocked figure pauses its animation and route clock until the player moves away. Patrols still follow separated lanes and do not plan detours. Exploration has no active figures.
+
+Nine session tests passed. Chromium simulation checks covered both team sides and free-for-all, including running, jumping, stepping aside and resuming movement. Minimum horizontal separation was 0.73 m. A close-up confirmed opaque body materials. MacBook Air M3 performance remains unverified.

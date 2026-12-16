@@ -1,6 +1,7 @@
 import {Color3,DynamicTexture,MeshBuilder,Scene,ShadowGenerator,StandardMaterial,TransformNode} from '@babylonjs/core';
-import {patrol,roster,type SessionConfig} from './session';
+import {createTraffic,type SessionConfig} from './session';
 
+type Traffic=ReturnType<typeof createTraffic>;
 export function createPatrol(scene:Scene,shadows:ShadowGenerator){
  function fabric(name:string,color:string){
   const m=new StandardMaterial(name,scene);
@@ -67,16 +68,17 @@ export function createPatrol(scene:Scene,shadows:ShadowGenerator){
     coat.material=helmet.material=material;
     for(const limb of limbs)limb.sleeve.material=material;
    },
-   update(config:SessionConfig,time:number){
-    const {x,z,yaw,travel}=patrol(config,index,time);
+   update(bot:Traffic['bots'][number]){
+    const {x,z,yaw,travel}=bot.pose;
     root.position.set(x,.05,z);
     root.rotation.y=yaw;
     const stride=travel*4.3+index;
-    trunk.position.y=.91-.032*Math.sin(stride)**2;
-    trunk.rotation.y=.095*Math.cos(stride);
+    const motion=Number(bot.walking);
+    trunk.position.y=.91-.032*motion*Math.sin(stride)**2;
+    trunk.rotation.y=.095*motion*Math.cos(stride);
     for(const {side,hip,knee,shoulder} of limbs){
-     const swing=side*Math.sin(stride);
-     const lift=Math.max(0,side*Math.cos(stride));
+     const swing=motion*side*Math.sin(stride);
+     const lift=Math.max(0,motion*side*Math.cos(stride));
      hip.rotation.x=-.4*swing-.32*lift;
      knee.rotation.x=.06+.7*lift;
      shoulder.rotation.x=.37*swing;
@@ -88,11 +90,14 @@ export function createPatrol(scene:Scene,shadows:ShadowGenerator){
  const actors:ReturnType<typeof figure>[]=[];
  function start(config:SessionConfig|null){
   if(config&&actors.length===0)for(let i=1;i<10;i++)actors.push(figure(i));
-  const members=config?roster(config):[];
+  const traffic=config?createTraffic(config):null;
   for(const [i,actor] of actors.entries()){
    actor.root.setEnabled(!!config);
-   if(config){actor.dress(members[i+1].team);actor.update(config,0);}
+   if(traffic){actor.dress(traffic.bots[i].member.team);actor.update(traffic.bots[i]);}
   }
+  return traffic;
  }
- return {start,update(config:SessionConfig,time:number){for(const actor of actors)actor.update(config,time);}};
+ return {start,update(traffic:Traffic){
+  for(let i=0;i<actors.length;i++)actors[i].update(traffic.bots[i]);
+ }};
 }

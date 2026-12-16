@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {levels,patrol,roster,spawn} from '../src/session.ts';
+import {createTraffic,contactDistance,levels,patrol,roster,spawn} from '../src/session.ts';
 
 for(const mode of ['team','royale'])for(const side of ['ct','t']){
  test(mode+' / '+side,()=>{
@@ -40,3 +40,35 @@ test('difficulty changes patrol pace',()=>{
  assert.equal(new Set(speeds).size,5);
  assert.deepEqual(speeds,[...speeds].sort((a,b)=>a-b));
 });
+
+for(const mode of ['team','royale'])for(const side of ['ct','t']){
+ test('solid patrols / '+mode+' / '+side,()=>{
+  const config={mode,side,difficulty:'expert'};
+  const dt=1/120;
+  for(let i=0;i<9;i++){
+   const traffic=createTraffic(config);
+   const bot=traffic.bots[i];
+   const dx=Math.sin(bot.pose.yaw),dz=Math.cos(bot.pose.yaw);
+   const player={x:bot.pose.x+dx*2,y:.85,z:bot.pose.z+dz*2};
+   const gap=()=>Math.hypot(player.x-bot.pose.x,player.z-bot.pose.z);
+   for(let tick=0;tick<240;tick++)traffic.advance(player,dt);
+   assert.equal(bot.walking,false);
+   assert.ok(gap()>=contactDistance);
+   const stoppedAt=bot.time;
+   for(let tick=0;tick<120;tick++){
+    const move={x:-dx*10*dt,z:-dz*10*dt};
+    traffic.move(player,move);
+    player.x+=move.x;player.z+=move.z;
+    traffic.advance(player,dt);
+    assert.ok(gap()>=contactDistance-1e-8);
+   }
+   assert.equal(bot.time,stoppedAt);
+   const slide={x:dz*.04-dx*.04,z:-dx*.04-dz*.04};
+   traffic.move(player,slide);
+   assert.ok(Math.abs(slide.x*dz-slide.z*dx-.04)<1e-8);
+   player.x+=dz;player.z-=dx;
+   traffic.advance(player,dt);
+   assert.equal(bot.time,stoppedAt+dt);
+  }
+ });
+}

@@ -65,3 +65,6 @@ Reviewed the fixed-step controller change and rechecked source and importer I/O,
 
 ## V0.3.0
 Reviewed client entry points, DOM, storage, asset requests and package and deployment settings. New mode and side controls select fixed values. Difficulty options come from a fixed local table. Labels and errors use textContent. No remote participants, arbitrary markup, new runtime domains, saved preferences, permissions, dependencies or CSP changes. The nine animated figures are allocated once and reused. The client owns the simulation only for local practice. Future multiplayer still requires server authority. Session tests and the production build passed. npm audit --audit-level=high found zero vulnerabilities with a temporary lock. Existing asset, package pinning and performance risks remain.
+
+## V0.3.1
+Reviewed client inputs, DOM operations, storage, asset loading, dependencies and deployment configuration. Contact checks use fixed local positions and a bounded roster. No new permissions, network requests, dependencies or CSP changes. The development server's inline style injection remains blocked by CSP. The production build and nine session tests passed. npm audit --audit-level=high found zero vulnerabilities with a temporary lock. Existing supply chain and client authority risks remain.

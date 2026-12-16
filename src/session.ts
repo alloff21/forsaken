@@ -36,3 +36,44 @@ export function patrol(config:SessionConfig,index:number,seconds:number){
   yaw:angle+(outward?0:Math.PI),travel
  };
 }
+
+// Patrol lanes are flat and separated by at least 2 m. The cylinders stay
+// independent of the animated limbs and never become walkable floor meshes.
+type Position = {x:number;y:number;z:number};
+export const contactDistance=.4+.33; // player radius + bot radius
+function overlapsHeight(player:Position){
+ return player.y-.85<.05+1.82 && player.y+.85>.05;
+}
+
+export function createTraffic(config:SessionConfig){
+ const bots=roster(config).slice(1).map((member,i)=>({
+  member,index:i+1,time:0,pose:patrol(config,i+1,0),walking:true
+ }));
+ function move(player:Position,delta:{x:number;z:number}){
+  if(!overlapsHeight(player))return;
+  for(const {pose} of bots){
+   const x=player.x-pose.x,z=player.z-pose.z;
+   const distance=Math.hypot(x,z);
+   if(distance>=contactDistance+Math.hypot(delta.x,delta.z)||distance===0)continue;
+   // Limit only the inward component. Keep the tangent for sliding past a bot.
+   const radial=(x*delta.x+z*delta.z)/distance;
+   const limit=Math.min(0,contactDistance-distance);
+   if(radial<limit){
+    delta.x+=x*(limit-radial)/distance;
+    delta.z+=z*(limit-radial)/distance;
+   }
+  }
+ }
+ function advance(player:Position,dt:number){
+  for(const bot of bots){
+   const next=patrol(config,bot.index,bot.time+dt);
+   const blocked=overlapsHeight(player)&&Math.hypot(player.x-next.x,player.z-next.z)<contactDistance;
+   bot.walking=!blocked;
+   if(blocked)continue;
+   // Pause this route's clock so resuming never teleports through the player.
+   bot.time+=dt;
+   bot.pose=next;
+  }
+ }
+ return {bots,move,advance};
+}

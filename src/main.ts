@@ -45,6 +45,7 @@ const error=document.querySelector<HTMLElement>('#error')!;
 for(const [id,title] of Object.entries(levels))level.add(new Option(title,id));
 level.value='normal';
 let current:SessionConfig|null=null;
+let traffic:ReturnType<typeof patrol.start>=null;
 let elapsed=0;
 let pending:SessionConfig|null|undefined;
 function describe(){
@@ -80,7 +81,7 @@ document.addEventListener('pointerlockchange',()=>{
  keys.clear();jumpBuffer=0;accumulator=0;
  if(active&&pending!==undefined){
   current=pending;pending=undefined;elapsed=0;
-  patrol.start(current);
+  traffic=patrol.start(current);
   const point=current?spawn(current):{x:-5,z:12,yaw:Math.atan2(-11,8)};
   body.position.set(point.x,.85,point.z);body.computeWorldMatrix(true);
   camera.rotation.set(0,point.yaw,0);
@@ -117,7 +118,10 @@ function step(dt:number){
  const speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?10:6.5;
  const dx=(Math.sin(yaw)*forward+Math.cos(yaw)*right)/length*speed*dt;
  const dz=(Math.cos(yaw)*forward-Math.sin(yaw)*right)/length*speed*dt;
- body.moveWithCollisions(new Vector3(dx,0,dz));
+ const horizontal=new Vector3(dx,0,dz);
+ traffic?.move(body.position,horizontal);
+ body.moveWithCollisions(horizontal);
+ traffic?.advance(body.position,dt);
  body.computeWorldMatrix(true);
  // A short downward probe makes grounding independent of tiny collision displacements.
  const probe=new Ray(body.position.clone(),new Vector3(0,-1,0),.91);
@@ -145,8 +149,8 @@ engine.runRenderLoop(()=>{
  if(active){
   accumulator+=Math.min(engine.getDeltaTime()/1000,.05);
   while(accumulator>=FIXED_DT){step(FIXED_DT);elapsed+=FIXED_DT;accumulator-=FIXED_DT;}
-  if(current){
-   patrol.update(current,elapsed);
+  if(current&&traffic){
+   patrol.update(traffic);
    const name=current.mode==='team'?'5 × 5 · '+current.side.toUpperCase():'Каждый за себя';
    match.textContent=name+' · '+levels[current.difficulty]+' · '+Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0');
   }
@@ -154,6 +158,6 @@ engine.runRenderLoop(()=>{
  camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));
  scene.render();
  document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;
- status.textContent=active?'V0.3.0 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.3.0';
+ status.textContent=active?'V0.3.1 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.3.1';
 });
 window.addEventListener('resize',()=>engine.resize());
