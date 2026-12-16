@@ -92,7 +92,7 @@ function describe(){
  start.textContent=explore?'Исследовать завод':'Начать тренировку';
  document.querySelector('#description')!.textContent=explore?'Свободная прогулка по заводу без ботов.':
   (mode.value==='team'?'Вы, 4 союзника и 5 соперников. ':'Вы и 9 независимых соперников. ')+
-  'ЛКМ — импульс. Выигрывает '+(mode.value==='team'?'последняя команда':'последний участник')+
+  'Боты патрулируют улицы и здания. ЛКМ — импульс. Выигрывает '+(mode.value==='team'?'последняя команда':'последний участник')+
   '. Через '+clock(Round.duration)+' — по очкам среди выживших.';
 }
 mode.onchange=describe;describe();
@@ -251,6 +251,6 @@ engine.runRenderLoop(()=>{
  if(!traffic)camera.position.copyFrom(body.position).y+=.78;
  scene.render();
  document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;
- status.textContent=active?'V0.4.1 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.4.1';
+ status.textContent=active?'V0.5.0 · '+(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.5.0';
 });
 window.addEventListener('resize',()=>engine.resize());

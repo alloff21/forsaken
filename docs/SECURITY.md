@@ -77,3 +77,6 @@ Reviewed client controls, DOM output, scene selection, simulation, asset handlin
 
 ## V0.4.1
 Reviewed input and pointer lock, scene metadata and mesh selection, DOM writes, client state, asset loading, dependencies and deployment configuration. Zone labels and damage values are local constants. Timers use the existing render loop. The reused player figure adds a bounded set of meshes. No additional privileges, network endpoints, dependencies, storage or CSP changes. npm audit --audit-level=high reported zero vulnerabilities with a temporary lock. The production build still warns about bundle size. Unpinned dependency ranges and client-side scoring remain unsuitable for authoritative networked matches.
+
+## V0.5.0
+Reviewed client controls, DOM output, scene data, navigation, storage, asset loading, dependencies and workflow permissions. The local grid uses 181 × 181 cells with fixed typed arrays for route queries. Input comes from scene collision bounds, local positions and fixed difficulty options. No new dependencies, permissions, remote services, browser storage or CSP changes. npm audit --audit-level=high found zero vulnerabilities with a temporary lock. The production build still warns about bundle size. Existing unpinned package ranges and client authority risks remain.

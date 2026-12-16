@@ -78,10 +78,7 @@ export function createArena(scene:Scene,camera:UniversalCamera){
    for(const [i,p] of players.entries()){
     if(board.finished)break;
     const bot=bots[i-1];
-    if(!p.hp||time<next[i]){
-     if(bot&&time>next[i]-pace[config.difficulty]+.65)bot.facing=null;
-     continue;
-    }
+    if(!p.hp||time<next[i])continue;
     if(!i){
      if(!fire)continue;
      next[0]=time+.2;
@@ -90,13 +87,10 @@ export function createArena(scene:Scene,camera:UniversalCamera){
      continue;
     }
     const origin=positions[i].add(new Vector3(0,.35,0));
-    let closest=44,enemy=-1;
-    for(const [j,other] of players.entries()){
-     if(!other.hp||other.team===p.team)continue;
-     const d=Vector3.Distance(origin,positions[j]);
-     if(d<closest){closest=d;enemy=j;}
-    }
-    if(enemy<0){next[i]=time+.45;bot.facing=null;continue;}
+    const enemy=bot.target;
+    if(enemy<0||!players[enemy].hp)continue;
+    const closest=Vector3.Distance(origin,positions[enemy]);
+    if(closest>32)continue;
     // Vary the point on the visible figure across successive bot turns.
     const aim=positions[enemy].subtract(origin);
     aim.y+=[.31,.1,-.28,.4,.03,.24,-.44,.7][turns[i]++%8];

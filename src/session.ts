@@ -48,7 +48,7 @@ function overlapsHeight(player:Position){
 export function createTraffic(config:SessionConfig){
  const players=roster(config);
  const bots=players.slice(1).map((member,i)=>({
-  member,index:i+1,time:0,pose:patrol(config,i+1,0),walking:true,facing:null as number|null
+  member,index:i+1,target:-1,speed:speeds[config.difficulty],time:0,pose:patrol(config,i+1,0),walking:true,facing:null as number|null
  }));
  function move(player:Position,delta:{x:number;z:number}){
   if(!overlapsHeight(player))return;

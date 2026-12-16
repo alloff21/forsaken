@@ -1,3 +1,4 @@
+import {factoryGrid,navigate} from './navigation';
 import {Ray,Vector3,Color3,DynamicTexture,MeshBuilder,Scene,ShadowGenerator,StandardMaterial,TransformNode} from '@babylonjs/core';
 import {createTraffic,type Zone,type SessionConfig} from './session';
 
@@ -131,6 +132,14 @@ export function createPatrol(scene:Scene,shadows:ShadowGenerator){
  }
  // Index zero is the first-person model, hidden while alive.
  const actors:ReturnType<typeof figure>[]=[];
+ let grid:ReturnType<typeof factoryGrid>|undefined;
+ // Some interior collision boxes are created after their glTF assets load.
+ scene.onNewMeshAddedObservable.add(mesh=>{
+  if(grid&&mesh.name==='prop collision'){
+   mesh.computeWorldMatrix(true);
+   grid.add(mesh.getBoundingInfo().boundingBox);
+  }
+ });
  function start(config:SessionConfig|null){
   if(config&&!actors.length)for(let i=0;i<10;i++)actors.push(figure(i));
   const traffic=config?createTraffic(config):null;
@@ -139,6 +148,14 @@ export function createPatrol(scene:Scene,shadows:ShadowGenerator){
    if(!traffic)continue;
    actor.reset(traffic.players[i].team);
    if(i)actor.update(traffic.bots[i-1]);
+  }
+  if(traffic&&config){
+   const bounds=scene.meshes.filter(m=>m.checkCollisions).map(m=>{
+    m.computeWorldMatrix(true);
+    return m.getBoundingInfo().boundingBox;
+   });
+   grid=factoryGrid(bounds);
+   traffic.advance=navigate(traffic,config,grid);
   }
   return traffic;
  }
