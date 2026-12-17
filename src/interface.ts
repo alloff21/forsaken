@@ -1,7 +1,7 @@
 import {MeshBuilder,StandardMaterial,Color3,type Scene,type Vector3} from '@babylonjs/core';
 import {Inventory,kits} from './equipment';
 import {orders,radial,type Point} from './orders';
-import type {createTraffic,SessionConfig} from './session';
+import {callsigns,type createTraffic,type SessionConfig} from './session';
 type Traffic=ReturnType<typeof createTraffic>;
 const byId=(id:string)=>document.getElementById(id)!;
 const stations=[[3,-44],[-3,44],[5,4],[-44,45],[52,48],[-48,-48],[50,-50]];
@@ -11,6 +11,22 @@ export function controls(scene:Scene){
  const ctx=map.getContext('2d')!;
  const supply=byId('supply'),info=byId('loadout'),message=byId('message');
  const marker={x:0,z:0};
+ let recipient=0,serial=0;
+ function groups(){
+  const allies=traffic?.bots.filter(b=>b.member.team===traffic?.players[0].team)??[];
+  const result=[{title:'Отряд',members:allies}];
+  if(allies.length>2)for(const [i,title] of ['Альфа','Бета'].entries())result.push({title,members:allies.slice(i*2,i*2+2)});
+  for(const b of allies)result.push({title:callsigns[b.index],members:[b]});
+  return result;
+ }
+ const radio=new Audio();
+ const enabled=byId('radio') as HTMLInputElement;
+ function voice(kind:number){
+  if(!enabled.checked)return;
+  radio.src='./radio/'+kind+'.wav';
+  radio.volume=.47;radio.playbackRate=.95+recipient*.022;
+  void radio.play().catch(()=>{ /* The order is also shown in the HUD. */ });
+ }
  let mode='',group=0,cursor=0,dx=0,dz=0,marked=false,zoom=false,health=true;
  let config:SessionConfig|null=null,traffic:Traffic|null=null,inv=new Inventory();
  let remaining=0,station=-1,used=new Set<number>(),lastMap=0;
@@ -28,9 +44,9 @@ export function controls(scene:Scene){
  }
  function say(text:string){message.textContent=text;message.hidden=false;remaining=2;}
  function close(){mode='';panel.hidden=true;zoom=false;}
- function hide(){close();supply.hidden=info.hidden=message.hidden=true;remaining=0;}
+ function hide(){radio.pause();close();supply.hidden=info.hidden=message.hidden=true;remaining=0;}
  function reset(c:SessionConfig|null,t:Traffic|null){
-  config=c;traffic=t;inv=new Inventory();group=cursor=0;marked=false;station=-1;used.clear();hide();
+  recipient=serial=0;health=!!t;config=c;traffic=t;inv=new Inventory();group=cursor=0;marked=false;station=-1;used.clear();hide();
   boxes.forEach(b=>b.setEnabled(!!t));
   return inv;
  }
@@ -49,16 +65,18 @@ export function controls(scene:Scene){
    });
   }
   if(mode==='order'){
-   heading.textContent='Команда отряду';
-   hint.textContent='Ведите мышь и отпустите V   ·   1–5   ·   Метка на карте M';
+   const target=groups()[recipient];
+   heading.textContent='←  '+target.title+'  →';
+   if(target.members.length>1)heading.textContent+=' · '+target.members.filter(b=>b.member.hp).length;
+   hint.textContent='← → адресат · мышь и отпускание V или 1–5 · 5 отменяет';
    orders.forEach((s,i)=>row((i+1)+'  '+s,i===cursor));
   }
   if(mode==='board'&&traffic){
    heading.textContent='Участники   /   Очки';
    hint.textContent='Отпустите Tab, чтобы вернуться';
    const list=traffic.players.map((p,i)=>({p,i})).sort((a,b)=>b.p.score-a.p.score);
-   for(const {p,i} of list)row((i?'Бот '+i:'Вы')+'   ·   '+(config?.mode==='team'?p.team.toUpperCase()+'   ·   ':'')+
-    (p.hp?p.hp+' HP':'выбыл')+'   /   '+p.score,!i);
+   for(const {p,i} of list){const b=traffic.bots[i-1];row(callsigns[i]+'   ·   '+(config?.mode==='team'?p.team.toUpperCase()+'   ·   ':'')+
+    (p.hp?p.hp+' HP':'выбыл')+'   /   '+p.score+(b&&p.hp&&p.team===traffic.players[0].team?' · '+(i<=2?'А':'Б')+' · '+orders[(b.order??traffic.order).kind]+' · '+b.state:''),!i);}
   }
   if(mode==='map'){
    heading.textContent='Завод   /   350 м';
@@ -71,8 +89,12 @@ export function controls(scene:Scene){
   if(!traffic||kind<0||kind>4)return;
   if(kind===3&&!marked){say('Сначала поставьте метку на карте M');return;}
   const {x,z}=kind===3?marker:body;
-  traffic.order={kind,point:{x,z},serial:traffic.order.serial+1};
-  say('Отряд · '+orders[kind]);
+  const {members,title}=groups()[recipient];
+  if(!members.some(b=>b.member.hp)){say('Нет доступных союзников');return;}
+  const command={kind,point:{x,z},serial:++serial};
+  if(!recipient)traffic.order=command;
+  for(const b of members)b.order=recipient?command:null;
+  say(title+' · '+orders[kind]);voice(kind);
  }
  function select(index:number){
   inv.select(index);close();say('Экипировка · '+inv.kit.name);
@@ -90,6 +112,7 @@ export function controls(scene:Scene){
   }
   if(!traffic||!health)return;
   if(code==='KeyV'&&config?.mode==='team'){
+   if(groups().length===1){say('В составе нет союзников');return;}
    mode='order';cursor=-1;dx=dz=0;draw();return;
   }
   if(code==='KeyB'){
@@ -97,6 +120,9 @@ export function controls(scene:Scene){
    mode='bag';group=inv.kit.group;cursor=inv.kit.shape;draw();return;
   }
   const digit=code.startsWith('Digit')?Number(code.slice(-1))-1:-1;
+  if(mode==='order'&&(code==='ArrowLeft'||code==='ArrowRight')){
+   const n=groups().length;recipient=(recipient+(code==='ArrowLeft'?n-1:1))%n;draw();return;
+  }
   if(mode==='order'&&digit>=0&&digit<5){order(digit,body);return;}
   if(mode==='bag'){
    if(code==='ArrowLeft'||code==='ArrowRight')group=(group+(code==='ArrowLeft'?2:1))%3;
@@ -164,9 +190,9 @@ export function controls(scene:Scene){
   supply.hidden=station<0||!!mode;
   info.hidden=!health||!!mode;
   if(health){
-   const text=inv.kit.name+'   '+(inv.loading?'Заряд · '+inv.loading.toFixed(1)+' с':inv.left+' / '+inv.kit.capacity)+'   ·   B'+(config?.mode==='team'?'   V · '+orders[traffic!.order.kind]:'');
+   const text=inv.kit.name+'   '+(inv.loading?'Заряд · '+inv.loading.toFixed(1)+' с':inv.left+' / '+inv.kit.capacity)+'   ·   B'+(config?.mode==='team'?'   V · '+(traffic!.bots.some(b=>b.order)?'Группы':orders[traffic!.order.kind]):'');
    if(info.textContent!==text)info.textContent=text;
   }else if(mode==='bag'||mode==='order')close();
  }
- return {reset,hide,close,key,mouse,click,tick,get busy(){return !!mode;},get zoom(){return zoom&&!mode;},get inv(){return inv;}};
+ return {reset,hide,close,key,mouse,click,tick,get preview(){return mode==='bag'?group*6+cursor:-1;},get busy(){return !!mode;},get zoom(){return zoom&&!mode;},get inv(){return inv;}};
 }

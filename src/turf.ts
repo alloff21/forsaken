@@ -10,11 +10,16 @@ export function addTurf(scene:Scene){
  attribute vec2 uv;
  #include<instancesDeclaration>
  uniform mat4 viewProjection;
+ uniform vec3 feet;
  varying vec2 tex;
  varying vec3 point;
  void main(){
   #include<instancesVertex>
   vec4 p=finalWorld*vec4(position,1.);
+  vec2 away=p.xz-feet.xz;
+  float pressure=(1.-smoothstep(.04,.48,dot(away,away)))*uv.y*(1.-smoothstep(.5,1.3,abs(p.y-feet.y)));
+  p.xz+=away*pressure*.8;
+  p.y-=pressure*.19;
   point=p.xyz;
   tex=uv;
   gl_Position=viewProjection*p;
@@ -37,7 +42,9 @@ export function addTurf(scene:Scene){
   gl_FragColor=vec4(mix(c,vec3(.55,.65,.69),1.-exp(-.000009*dot(delta,delta))),1.);
  }`;
  const mat=new ShaderMaterial('permanent meadow',scene,{vertex:'fineTurf',fragment:'fineTurf'},
-  {attributes:['position','uv'],uniforms:['shadeStrength','world','viewProjection','eye'],samplers:['shade','blades']});
+  {attributes:['position','uv'],uniforms:['shadeStrength','world','feet','viewProjection','eye'],samplers:['shade','blades']});
+ const feet=Vector3.Zero();let player:ReturnType<typeof scene.getMeshByName>=null;
+ mat.setVector3('feet',feet);
  mat.backFaceCulling=false;
  let seed=87331;
  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
@@ -98,5 +105,7 @@ export function addTurf(scene:Scene){
   tile.thinInstanceSetBuffer('matrix',buffer.slice(0,count*16),16,true);
   tile.setEnabled(true);
  }
- scene.onBeforeRenderObservable.add(()=>{if(scene.activeCamera)mat.setVector3('eye',scene.activeCamera.position)});
+ scene.onBeforeRenderObservable.add(()=>{player??=scene.getMeshByName('player-body');
+ if(player)feet.copyFrom(player.position).y-=.85;
+ if(scene.activeCamera)mat.setVector3('eye',scene.activeCamera.position)});
 }

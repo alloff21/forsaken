@@ -82,13 +82,15 @@ export function navigate(traffic:Traffic,config:SessionConfig,grid:Grid){
  const delay=delays[config.difficulty];
  let time=0;
  const minds=bots.map(({index,pose})=>{
-  const slot=index%5;
+  const slot=index%(players.length/2);
+  const style=(index+(config.seed??0))%3;
   const first=config.mode==='royale'?index%4:pose.z<0?(slot===1?0:1):(slot===1?3:2);
   const route=[halls[first],halls[(first+(first%2?1:3))%4],{x:pose.x,z:0}];
   if(config.mode==='team'&&slot!==1&&slot!==2)route.unshift({x:pose.x,z:-pose.z});
   if(index===1||index===6)route.push({x:-62,z:49});
   if(index===2||index===7)route.push({x:-81,z:-132});
-  return {serial:-1,route,goal:0,scan:index*.035,replan:0,stuck:0,detour:0,points:[] as Point[],
+  if(config.seed&&slot>2&&style===2)route.splice(1,0,{x:pose.x+((config.seed%9)-4)*4,z:pose.z*.4});
+  return {style,hop:0,leapAfter:0,serial:-1,route,goal:0,smooth:0,scan:index*.035,replan:0,stuck:0,detour:0,points:[] as Point[],
    memory:null as Point|null,forget:0,seen:-1,react:0};
  });
  function advance(player:Point&{y:number},dt:number){
@@ -98,23 +100,31 @@ export function navigate(traffic:Traffic,config:SessionConfig,grid:Grid){
   for(const bot of bots){
    if(!bot.member.hp)continue;
    const mind=minds[bot.index-1],p=bot.pose;
-   const order=traffic.order;
+   if(mind.hop>0){
+    mind.hop=Math.max(0,mind.hop-dt);
+    bot.lift=8*mind.hop*(.48-mind.hop);
+    if(!mind.hop)bot.landing=1;
+   }else bot.landing=Math.max(0,bot.landing-5*dt);
+   const order=bot.order??traffic.order;
    const directed=config.mode==='team'&&bot.member.team===players[0].team&&order.kind!==4&&players[0].hp>0;
    const serial=directed?order.serial:-1;
    if(mind.serial!==serial){mind.serial=serial;mind.replan=0;mind.stuck=0;mind.points=[];}
    if(time>=mind.scan){
-    mind.scan=time+delay;
+    mind.scan=time+delay*(1+.045*Math.sin(time+bot.index));
     let nearest=32,target=-1;
     for(let i=0;i<players.length;i++){
      if(!players[i].hp||players[i].team===bot.member.team||(!i&&!human))continue;
      const other=position(i),d=distance(p,other);
+     const yaw=bot.facing??p.yaw;
+     const ahead=(other.x-p.x)*Math.sin(yaw)+(other.z-p.z)*Math.cos(yaw);
+     if(d>4&&ahead<d*(.08+delay*.35))continue;
      if(d<nearest&&grid.clear(p,other)){nearest=d;target=i;}
     }
     if(target!==mind.seen){mind.react=time+delay;mind.replan=0;}
     mind.seen=target;
     if(target>=0){
      const {x,z}=position(target);
-     mind.memory={x,z};mind.forget=time+3;
+     mind.memory={x,z};mind.forget=time+4-delay*2;
      for(const friend of bots){
       if(friend===bot||friend.member.team!==bot.member.team||!friend.member.hp||distance(p,friend.pose)>16)continue;
       const peer=minds[friend.index-1];
@@ -128,10 +138,25 @@ export function navigate(traffic:Traffic,config:SessionConfig,grid:Grid){
    bot.target=visible&&time>=mind.react?mind.seen:-1;
    bot.facing=visible&&mind.memory?Math.atan2(mind.memory.x-p.x,mind.memory.z-p.z):null;
    bot.walking=false;bot.running=false;
-   if(directed&&order.kind===1)continue;
+   bot.state=visible?'Контакт':directed?'В пути':mind.memory?'Поиск':'Патруль';
+   if(directed&&order.kind===1){bot.state='Удерживает';continue;}
    const goal=directed?destination(order,player,bot.index):null;
-   if(goal&&distance(p,goal)<(order.kind===0?1.8:1))continue;
-   if(!goal&&visible&&mind.memory&&distance(p,mind.memory)<9)continue;
+   if(goal&&distance(p,goal)<(order.kind===0?1.8:1)){bot.state='На позиции';continue;}
+   const holding=!goal&&visible&&mind.memory&&distance(p,mind.memory)<[6,10,14][mind.style];
+   if(holding){
+    if(mind.style===1||delay>.7)continue;
+    // A mobile opponent sidesteps, or backs away at close range.
+    const facing=bot.facing??p.yaw;
+    const sign=Math.sin(time*1.65+bot.index);
+    const yaw=facing+(mind.style===2&&distance(p,mind.memory!)<6?Math.PI:Math.sign(sign)*Math.PI/2);
+    const step=dt*bot.speed*.72;
+    const x=p.x+Math.sin(yaw)*step,z=p.z+Math.cos(yaw)*step;
+    if(grid.free(x,z)&&(!human||Math.hypot(player.x-x,player.z-z)>=.73)&&
+     !bots.some(b=>b!==bot&&b.member.hp&&Math.hypot(b.pose.x-x,b.pose.z-z)<.69)){
+     bot.walking=true;bot.ground=elevation(x,z);bot.pose={x,z,yaw,travel:p.travel+step};
+    }
+    mind.replan=0;continue;
+   }
    const dest=goal??mind.memory??mind.route[mind.goal];
    if(!goal&&!mind.memory&&distance(p,dest)<1.2){
     mind.goal=(mind.goal+1)%mind.route.length;mind.replan=0;continue;
@@ -146,7 +171,8 @@ export function navigate(traffic:Traffic,config:SessionConfig,grid:Grid){
    }
    while(mind.points.length&&distance(p,mind.points[0])<.045)mind.points.shift();
    if(!mind.points.length)continue;
-   if(mind.stuck===0&&time>mind.detour){
+   if(mind.stuck===0&&time>mind.detour&&mind.points.length>1&&time>=mind.smooth){
+    mind.smooth=time+.1;
     for(let i=Math.min(8,mind.points.length-1);i>0;i--){
      if(grid.clear(p,mind.points[i])){mind.points.splice(0,i);break;}
     }
@@ -169,6 +195,11 @@ export function navigate(traffic:Traffic,config:SessionConfig,grid:Grid){
     }
     if(!moved)continue;
    }else mind.stuck=0;
+   // The scout can hop during an exposed approach. Never skip collision checks.
+   if(running&&bot.target>=0&&mind.style===0&&time>mind.leapAfter&&!bot.ground&&
+    Math.abs(x)<6&&Math.abs(z)<32){
+    mind.hop=.48;mind.leapAfter=time+9;
+   }
    bot.running=running;bot.ground=elevation(x,z);bot.time+=dt;bot.walking=true;
    bot.pose={x,z,yaw,travel:p.travel+step};
   }

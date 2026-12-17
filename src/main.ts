@@ -3,7 +3,8 @@ import {viewmodel} from './viewmodel';
 import {createArena} from './arena';
 import {Round,clock,victorySeconds} from './round';
 import {createPatrol} from './patrol';
-import {spawn,levels,type SessionConfig} from './session';
+import {Match} from './match';
+import {size,callsigns,spawn,levels,type SessionConfig} from './session';
 import {daylight,skyDome} from './daylight';
 import './style.css';
 import {Engine,Scene,UniversalCamera,Vector3,Color4,Color3,MeshBuilder,Ray,ShaderMaterial} from '@babylonjs/core';
@@ -36,7 +37,12 @@ camera.position.copyFrom(body.position.add(new Vector3(0,.78,0)));
 let active=false, verticalVelocity=0, grounded=false, jumpBuffer=0, groundGrace=0;
 const keys=new Set<string>();
 const quality=document.querySelector<HTMLSelectElement>('#quality')!;
-function applyQuality(){const scale=Number(quality.value);engine.setHardwareScalingLevel([1,1.25,1.6].includes(scale)?scale:1.25);}
+function applyQuality(){
+ const scale=Number(quality.value);
+ engine.setHardwareScalingLevel([1,1.25,1.6].includes(scale)?scale:1.25);
+ const shadowMap=shadows.getShadowMap();
+ if(shadowMap)shadowMap.refreshRate=scale===1?1:scale===1.6?3:2;
+}
 quality.addEventListener('change',applyQuality);applyQuality();
 const patrol=createPatrol(scene,shadows);
 const mode=document.querySelector<HTMLSelectElement>('#mode')!;
@@ -79,16 +85,37 @@ const count=document.getElementById('count')!;
 const results=document.getElementById('results')!;
 const setup=document.getElementById('setup')!;
 function title(config:SessionConfig){
- return (config.mode==='team'?'5 × 5 · '+config.side.toUpperCase():'Каждый за себя')+' · '+levels[config.difficulty];
+ return (config.mode==='team'?size(config)/2+' × '+size(config)/2+' · '+config.side.toUpperCase():'Каждый за себя')+' · '+levels[config.difficulty];
 }
 const victory=document.getElementById('victory')!;
 const returnTime=document.getElementById('returnTime')!;
 let victoryStart:number|null=null;
+let series:Match|null=null,continuing=false,free=false;
+const flight=Vector3.Zero();
+const nextRound=document.getElementById('next')!;
+nextRound.onclick=()=>{if(series&&!series.complete){pending=series.next();continuing=true;enter();}};
 function showResults(){
  if(!round||!current||!game)return;
+ if(!series||!traffic)return;
  const result=game.result();
- document.getElementById('outcome')!.textContent=result.outcome;
- document.getElementById('score')!.textContent=result.detail;
+ series.record(traffic.players,result.winner);
+ nextRound.hidden=series.complete;
+ const ranked=series.ranking;
+ const wins=series.totals.map(p=>p.wins);
+ const best=Math.max(...wins);
+ const leaders=wins.flatMap((w,i)=>w===best?[callsigns[i]]:[]);
+ const summary=current.mode==='team'?'Ваш состав '+wins[0]+' : '+wins.at(-1)+' соперники':
+   best?'По победам · '+leaders.join(', ')+' ('+best+')':'Нет победителей';
+ document.getElementById('series')!.textContent=(series.complete?'Итог матча':'После раунда '+series.played)+' · '+summary+
+  (ranked[0].damage?' · MVP '+callsigns[ranked[0].i]:'');
+ document.getElementById('stats')!.textContent=['Позывной   Очки  Урон  Точность',...ranked.map(p=>
+  callsigns[p.i].padEnd(10)+String(p.score).padStart(4)+String(p.damage).padStart(6)+
+  (p.shots?Math.round(p.hits*100/p.shots)+'%':'—').padStart(9))].join('\n');
+ const final=series.complete&&series.played>1;
+ const top=current.mode==='team'?wins[0]===wins.at(-1):leaders.length>1;
+ const outcome=top?'Ничья':wins[0]===best?'Победа':'Поражение';
+ document.getElementById('outcome')!.textContent=final?outcome+' в матче':result.outcome;
+ document.getElementById('score')!.textContent=(final?'Раунд '+series.played+' · '+result.outcome+' · ':'')+result.detail;
  menu.hidden=false;
  resume.hidden=true;
  setup.hidden=true;
@@ -97,24 +124,32 @@ function showResults(){
  document.getElementById('duration')!.textContent=clock(round.elapsed);
  document.getElementById('distance')!.textContent=Math.round(round.distance)+' м';
 }
-document.getElementById('repeat')!.onclick=()=>{pending=current;enter();};
+document.getElementById('repeat')!.onclick=()=>{continuing=false;pending=series?.initial;enter();};
 document.getElementById('back')!.onclick=()=>{
  results.hidden=true;setup.hidden=false;error.textContent='';
 };
 let pending:SessionConfig|null|undefined;
+const select=(id:string)=>document.querySelector<HTMLSelectElement>('#'+id)!;
+const bots=select('bots'),seconds=select('seconds'),rounds=select('rounds');
 function describe(){
- const explore=mode.value==='explore';
- document.querySelector<HTMLElement>('#sideRow')!.hidden=mode.value!=='team';
- document.querySelector<HTMLElement>('#levelRow')!.hidden=explore;
+ const explore=mode.value==='explore',team=mode.value==='team';
+ for(const id of ['sideRow','swapRow'])document.getElementById(id)!.hidden=!team;
+ for(const id of ['rules','levelRow'])document.getElementById(id)!.hidden=explore;
  start.textContent=explore?'Исследовать завод':'Начать тренировку';
+ const n=Number(bots.value)+1;
  document.querySelector('#description')!.textContent=explore?'Свободная прогулка по заводу без ботов.':
-  (mode.value==='team'?'Вы, 4 союзника и 5 соперников. ':'Вы и 9 независимых соперников. ')+
-  'Боты патрулируют улицы и здания. ЛКМ — импульс. Выигрывает '+(mode.value==='team'?'последняя команда':'последний участник')+
-  '. Через '+clock(Round.duration)+' — по очкам среди выживших.';
+  (team?n/2+' × '+n/2:'Каждый за себя · '+n+' участников')+'   /   '+rounds.value+' × '+clock(Number(seconds.value))+
+  '. Побеждает '+(team?'последняя команда':'последний участник')+', по таймеру — лидер среди выживших.';
 }
-mode.onchange=describe;describe();
+function choices(){
+ const n=Number(bots.value)||9;
+ bots.replaceChildren();
+ for(let i=1;i<=9;i+=mode.value==='team'?2:1)bots.add(new Option(String(i),String(i)));
+ bots.value=String(mode.value==='team'?n|1:n);describe();
+}
+mode.onchange=choices;bots.onchange=seconds.onchange=rounds.onchange=describe;choices();
 function lockFailed(){
- pending=undefined;
+ pending=undefined;continuing=false;
  error.textContent='Не удалось захватить мышь. Нажмите кнопку ещё раз.';
 }
 function enter(){
@@ -123,8 +158,10 @@ function enter(){
  canvas.requestPointerLock()?.catch(lockFailed);
 }
 start.onclick=()=>{
+ continuing=false;
  pending=mode.value==='explore'?null:{
   mode:mode.value==='team'?'team':'royale',side:side.value==='ct'?'ct':'t',
+  bots:Number(bots.value),rounds:Number(rounds.value),seconds:Number(seconds.value),swap:document.querySelector<HTMLInputElement>('#swap')!.checked,
   difficulty:level.value as SessionConfig['difficulty']
  };
  enter();
@@ -137,7 +174,10 @@ document.addEventListener('pointerlockchange',()=>{
  held=clicked=false;keys.clear();jumpBuffer=0;accumulator=0;
  if(active&&pending!==undefined){
   current=pending;pending=undefined;
-  round=current?new Round():null;
+  if(!continuing)series=current?new Match(current):null;
+  continuing=false;free=false;
+  if(current)current={...current,seed:Math.floor(Math.random()*65536)};
+  round=current?new Round(current.seconds):null;
   results.hidden=true;setup.hidden=false;
   traffic=patrol.start(current);
   const inv=ui.reset(current,traffic);
@@ -149,7 +189,7 @@ document.addEventListener('pointerlockchange',()=>{
   grounded=false;groundGrace=0;verticalVelocity=0;
   match.hidden=!current;
   resume.hidden=false;
-  match.textContent=current?title(current):'';
+  match.textContent=current&&series?title(current)+' · '+(series.played+1)+'/'+current.rounds:'';
   resume.textContent='Продолжить · '+(current?title(current):'Исследование');
  }
  if(active)round?.resume(performance.now());
@@ -180,6 +220,9 @@ document.addEventListener('mousemove',e=>{
 window.addEventListener('keydown',e=>{
  if(!active)return;
  if(e.metaKey||e.altKey)return;
+ if(e.code==='KeyG'&&traffic&&!traffic.players[0].hp&&!e.repeat){
+  free=!free;flight.copyFrom(camera.position);return;
+ }
  const move=['Space','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','ControlLeft','ControlRight','KeyQ','KeyE'];
  if(!move.includes(e.code)&&!['Tab','KeyV','KeyB','KeyM','KeyF','KeyR','KeyC','Enter'].includes(e.code)&&!/^Digit[1-6]$|^Arrow/.test(e.code))return;
  e.preventDefault();
@@ -201,6 +244,14 @@ const FLOOR_CLEARANCE=Engine.CollisionsEpsilon*10*body.ellipsoid.y+1e-5;
 let accumulator=0;
 function step(dt:number){
  if(traffic&&!traffic.players[0].hp){
+  if(free){
+   const f=Number(keys.has('KeyW'))-Number(keys.has('KeyS')),s=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
+   const up=Number(keys.has('Space'))-Number(keys.has('ControlLeft')||keys.has('ControlRight'));
+   const a=camera.rotation.y;
+   flight.addInPlaceFromFloats(dt*10*(Math.sin(a)*f+Math.cos(a)*s),dt*10*up,dt*10*(Math.cos(a)*f-Math.sin(a)*s));
+   flight.y=Math.max(-3.8,Math.min(50,flight.y));
+   for(const axis of ['x','z'] as const)flight[axis]=Math.max(-174,Math.min(174,flight[axis]));
+  }
   traffic.advance(body.position,dt);
   return;
  }
@@ -219,6 +270,10 @@ function step(dt:number){
  const speed=low>.05?3:keys.has('ShiftLeft')||keys.has('ShiftRight')?10:6.5;
  const dx=(Math.sin(yaw)*forward+Math.cos(yaw)*right)/length*speed*dt;
  const dz=(Math.cos(yaw)*forward-Math.sin(yaw)*right)/length*speed*dt;
+ if(!dx&&!dz&&grounded&&!jumpBuffer){
+  traffic?.advance(body.position,dt);
+  return;
+ }
  const horizontal=new Vector3(dx,0,dz);
  traffic?.move(body.position,horizontal);
  const {x,z}=body.position;
@@ -248,7 +303,9 @@ function step(dt:number){
  else {grounded=false;if(dy>0&&actual<dy-.0001)verticalVelocity=0;}
  if(body.position.y<-10){body.position.set(0,.85,-18);verticalVelocity=0;grounded=false;groundGrace=0;jumpBuffer=0;}
 }
-let previousFrame=performance.now();
+const fps=document.querySelector<HTMLElement>('#fps')!;
+const frameSamples:number[]=[];
+let previousFrame=performance.now(),lastMeter=0;
 engine.runRenderLoop(()=>{
  const now=performance.now();
  const frameTime=(now-previousFrame)/1000;
@@ -269,10 +326,12 @@ engine.runRenderLoop(()=>{
   view();
   if(round&&traffic&&game){
    const alive=traffic.players[0].hp>0;
-   patrol.update(traffic,body.position,camera.rotation.y,dt,low,lean);
-   if(alive&&!ui.busy)hands.update(ui.inv,Math.min(.05,dt),ui.zoom,['KeyW','KeyS','KeyA','KeyD'].some(k=>keys.has(k)));
+   patrol.update(traffic,body.position,camera.rotation.y,dt,low,lean,grounded);
+   if(alive&&ui.preview>=0)hands.preview(ui.preview,now);
+   else if(alive&&!ui.busy)hands.update(ui.inv,Math.min(.05,dt),ui.zoom,['KeyW','KeyS','KeyA','KeyD'].some(k=>keys.has(k)));
    else hands.hide();
-   if(round.phase==='playing'&&game.update(dt,body.position,!ui.busy&&(held||clicked),low))round.finish();
+   if(round.phase==='playing'&&game.update(dt,body.position,!ui.busy&&(held||clicked),low,free))round.finish();
+   if(free)camera.position.copyFrom(flight);
    clicked=false;
 
    ready.hidden=round.phase!=='ready';
@@ -292,7 +351,14 @@ engine.runRenderLoop(()=>{
  if(traffic&&(active||round?.phase==='finished'))patrol.falls(traffic,frameTime);
 
  scene.render();
- document.querySelector('#fps')!.textContent=`${Math.round(engine.getFps())} FPS`;
- status.textContent=active?'V0.5.7 · '+(low>.5?'Присед':keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.5.7';
+ if(active&&frameTime>0&&frameSamples.length<512)frameSamples.push(frameTime*1000);
+ if(!active)frameSamples.length=0;
+ if(now-lastMeter>=1000&&frameSamples.length){
+  frameSamples.sort((a,b)=>a-b);
+  const p95=frameSamples[Math.ceil(frameSamples.length*.95)-1];
+  fps.textContent=Math.round(engine.getFps())+' FPS · p95 '+p95.toFixed(1)+' мс';
+  lastMeter=now;frameSamples.length=0;
+ }
+ status.textContent=active?'V0.5.15 · '+(low>.5?'Присед':keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.5.15';
 });
 window.addEventListener('resize',()=>engine.resize());

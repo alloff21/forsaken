@@ -63,3 +63,9 @@ The articulated training figures in src/patrol.ts use original procedural meshes
 ## V0.5.7
 
 The articulated figures, joint profiles, fabric atlases, carried props, first-person equipment, supply boxes, map and synthesized effects are original procedural work in this repository. No third-party character or equipment files were imported. The release gallery contains Chromium captures of FORSAKEN including the previously documented self-hosted CC0 environment assets. The private visual references are excluded.
+
+## V0.5.15
+
+- The head in `src/head.json` is adapted from the [MakeHuman hm08 base mesh](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj). The file header explicitly releases the mesh under CC0 (September 2020, Data Collection AB, Joel Palmius and Jonas Hauquier). Only head and neck faces in the body group above y=5.86 were retained. Indices were remapped, polygons triangulated and coordinates translated, scaled and quantized. Head shapes, vertex colors, hair, eyes and gear are customized locally. No other MakeHuman assets, scripts or textures are bundled.
+- The five radio responses in `public/radio` are original Russian lines synthesized offline with eSpeak NG 1.52.0 (Russian voice, speed 183, pitch 34), filtered to the radio band and converted to mono 16 kHz PCM. Only the rendered audio is included. No executable, voice database or speech service is shipped.
+- The new equipment details, shell finishes, glove geometry, tread and prop effects are original game assets. The gallery uses only captured game frames. The private reference archive is excluded.

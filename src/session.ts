@@ -1,10 +1,16 @@
 import type {Order} from './orders';
 export type Mode = 'team' | 'royale';
 export type Difficulty = 'beginner'|'easy'|'normal'|'hard'|'expert';
-export interface SessionConfig { mode: Mode; difficulty: Difficulty; side: 'ct'|'t'; }
-export interface Participant { id: string; human: boolean; team: string; hp:number; score:number; }
+export interface SessionConfig { mode: Mode; difficulty: Difficulty; side: 'ct'|'t'; bots?:number; seconds?:number; rounds?:number; swap?:boolean; seed?:number; }
+export interface Participant { id: string; human: boolean; team: string; hp:number; score:number; shots:number; hits:number; damage:number; }
+export const callsigns=['Вы','Иней','Ястреб','Норд','Рысь','Филин','Гром','Искра','Кедр','Вихрь'];
+export function size(config:SessionConfig){
+ const n=config.bots??9;
+ if(!Number.isInteger(n)||n<1||n>9)return 10;
+ return n+1-(config.mode==='team'&&n%2===0?1:0);
+}
 export function roster(config: SessionConfig): Participant[] {
- return Array.from({length:10},(_,i)=>({hp:100,score:0,id:i===0?'player':`bot-${i}`,human:i===0,team:config.mode==='royale'?`solo-${i}`:i<5?config.side:config.side==='ct'?'t':'ct'}));
+ return Array.from({length:size(config)},(_,i)=>({hp:100,shots:0,hits:0,damage:0,score:0,id:i===0?'player':`bot-${i}`,human:i===0,team:config.mode==='royale'?`solo-${i}`:i<size(config)/2?config.side:config.side==='ct'?'t':'ct'}));
 }
 export const levels = {
  beginner:'Новичок', easy:'Лёгкая', normal:'Средняя', hard:'Сложная', expert:'Эксперт'
@@ -20,6 +26,7 @@ export function spawn(config:SessionConfig){
 // Evaluate from simulation time so a pause or render-rate change cannot shift a route.
 export function patrol(config:SessionConfig,index:number,seconds:number){
  const solo=config.mode==='royale';
+ if(!solo&&index>=size(config)/2)index+=5-size(config)/2;
  const slot=solo?Math.floor(index/4):index%5;
  const arm=solo?index%4:Number((index<5)===(config.side==='t'));
  const lane=solo?slot*3-3:[0,-4,2,4,-2][slot];
@@ -49,7 +56,7 @@ function overlapsHeight(player:Position){
 export function createTraffic(config:SessionConfig){
  const players=roster(config);
  const bots=players.slice(1).map((member,i)=>({
-  member,index:i+1,target:-1,speed:speeds[config.difficulty],time:0,pose:patrol(config,i+1,0),walking:true,ground:0,running:false,facing:null as number|null
+  member,order:null as Order|null,state:'Патруль',lift:0,landing:0,index:i+1,target:-1,speed:speeds[config.difficulty],time:0,pose:patrol(config,i+1,0),walking:true,ground:0,running:false,facing:null as number|null
  }));
  function move(player:Position,delta:{x:number;z:number}){
   for(const {pose,member,ground} of bots){
@@ -87,6 +94,7 @@ export const damageByZone={head:100,chest:40,abdomen:30,leg:20,arm:15};
 export type Zone=keyof typeof damageByZone;
 export function hit(source:Participant,target:Participant,zone:Zone){
  if(!source.hp||!target.hp||source.team===target.team)return false;
+ source.hits++;source.damage+=Math.min(target.hp,damageByZone[zone]);
  target.hp=Math.max(0,target.hp-damageByZone[zone]);
  if(!target.hp)source.score++;
  return true;

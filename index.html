@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self' blob:"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/mark.svg"><title>FORSAKEN • V0.5.7</title></head><body>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self' blob:"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/mark.svg"><title>FORSAKEN • V0.5.15</title></head><body>
 <canvas id="world"></canvas>
 <div id="hud" hidden><span id="fps"></span><span id="status"></span><span id="match"></span></div>
 <div id="damage" hidden></div>
@@ -16,7 +16,7 @@
 </section>
 <section id="menu">
  <div class="panel">
-  <header>ЗАВОД &nbsp; / &nbsp; 01 <span>V0.5.7</span></header>
+  <header>ЗАВОД &nbsp; / &nbsp; 01 <span>V0.5.15</span></header>
   <h1>FORSAKEN</h1>
   <button id="resume" hidden>Продолжить</button>
   <section id="results" hidden>
@@ -24,21 +24,30 @@
    <p id="score"></p>
    <p id="summary"></p>
    <dl><div><dt>Время</dt><dd id="duration"></dd></div><div><dt>Пройдено</dt><dd id="distance"></dd></div></dl>
-   <button id="repeat">Повторить раунд</button>
+   <p id="series"></p><pre id="stats"></pre>
+   <button id="next">Следующий раунд</button>
+   <button id="repeat" >Повторить матч</button>
    <button id="back">В меню</button>
   </section>
   <fieldset id="setup">
    <legend>Новая сессия</legend>
    <label>Режим<select id="mode">
-    <option value="team">Команды 5 × 5</option><option value="royale">Каждый за себя</option><option value="explore">Исследование</option>
+    <option value="team">Команды</option><option value="royale">Каждый за себя</option><option value="explore">Исследование</option>
    </select></label>
    <label id="sideRow">Сторона<select id="side"><option value="ct">CT · Синие</option><option value="t">T · Оранжевые</option></select></label>
    <label id="levelRow">Сложность<select id="level"></select></label>
-   <p id="description" aria-live="polite"></p>
+   <details id="rules"><summary>Правила матча</summary>
+    <label>Боты<select id="bots"></select></label>
+    <label>Раунд<select id="seconds"><option value="60">1 мин</option><option value="180">3 мин</option><option selected value="300">5 мин</option><option value="600">10 мин</option></select></label>
+    <label>Раундов<select id="rounds"><option>1</option><option>3</option><option>5</option></select></label>
+    <label id="swapRow">Менять стороны каждый раунд<input id="swap" type="checkbox" checked></label>
+   </details>
+   <p id="description"  aria-live="polite"></p>
    <button id="start">Начать тренировку</button>
   </fieldset>
   <details><summary>Управление и команды</summary>
-   <p>ЛКМ · импульс   /   ПКМ · приближение<br>R · заряд   /   B · экипировка   /   1–6 · выбор<br>Ctrl · присесть   /   C · сменить стойку<br>Q и E · наклоны   /   F · аптечка<br>Tab · участники   /   M · карта и метка<br>V · удерживайте для команды отряду</p>
+   <label>Голосовые ответы<input id="radio" type="checkbox" checked></label>
+   <p>ЛКМ · импульс   /   ПКМ · приближение<br>R · заряд   /   B · экипировка   /   1–6 · выбор<br>Ctrl · присесть   /   C · сменить стойку<br>Q и E · наклоны   /   F · аптечка<br>Tab · участники   /   M · карта и метка<br>V · удерживайте для команды отряду<br>V + ← → · адресат, V + 5 · отмена<br>G после выбытия · свободная камера<br>Пробел / Ctrl · выше / ниже</p>
   </details>
   <details><summary>Графика</summary>
    <label>Качество<select id="quality"><option value="1.25">Apple Silicon</option><option value="1.6">Низкая</option><option value="1">Высокая</option></select></label>

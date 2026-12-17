@@ -7,6 +7,8 @@ export function clock(seconds:number){
 
 export class Round {
  static readonly duration=duration/1000;
+ readonly limit:number;
+ constructor(seconds=Round.duration){this.limit=[60,180,300,600].includes(seconds)?seconds*1000:duration;}
  private time=0;
  private ended=false;
  get elapsed(){return Math.max(0,Math.floor((this.time-preparation)/1000));}
@@ -16,10 +18,10 @@ export class Round {
  get phase(){
   if(this.ended)return 'finished';
   if(this.time<preparation)return 'ready';
-  return this.time<preparation+duration?'playing':'finished';
+  return this.time<preparation+this.limit?'playing':'finished';
  }
  get seconds(){
-  return Math.ceil(((this.phase==='ready'?preparation:preparation+duration)-this.time)/1000);
+  return Math.ceil(((this.phase==='ready'?preparation:preparation+this.limit)-this.time)/1000);
  }
  resume(now:number){this.last=now;}
  pause(now:number){this.advance(now);this.last=null;}
@@ -28,7 +30,7 @@ export class Round {
  advance(now:number){
   if(this.ended||this.last===null)return 0;
   const before=this.time;
-  this.time=Math.min(preparation+duration,before+Math.max(0,now-this.last));
+  this.time=Math.min(preparation+this.limit,before+Math.max(0,now-this.last));
   this.last=now;
   return Math.max(0,this.time-Math.max(preparation,before))/1000;
  }

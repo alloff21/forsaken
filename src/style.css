@@ -68,3 +68,7 @@ details p{font-size:14px;line-height:1.75;color:#cbd6d1}
 body:has(#overlay:not([hidden])) :is(#vitals,#hud,#timer,#cross,#message,#notice,#loadout,#supply){visibility:hidden}
 @media(max-width:850px){#loadout{top:110px;left:18px;right:auto;border-left:3px solid #ffc16a;border-right:0;font-size:11px}#vitals{font-size:12px;padding:8px;left:10px}}
 @media(max-width:620px){#loadout{top:90px;left:10px}}
+#stats{font:14px/1.5 monospace;color:#dae4e4}
+#next{margin-bottom:10px}
+#overlay:has(.bag){left:2vw;transform:translateY(-50%);width:43vw;font-size:clamp(10px,1.24vw,14px)}
+#items.board{font-size:clamp(10px,1.5vw,13px)}

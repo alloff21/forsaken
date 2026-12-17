@@ -1,4 +1,5 @@
-import {Color3,DynamicTexture,Mesh,StandardMaterial,VertexData,type Scene,type TransformNode,type ShadowGenerator} from '@babylonjs/core';
+import {Color3,DynamicTexture,Mesh,StandardMaterial,VertexData,type Scene,TransformNode,type ShadowGenerator} from '@babylonjs/core';
+import head from './head.json';
 import type {Zone} from './session';
 
 // One atlas per squad. Horizontal strips hold ripstop, leather, webbing and trim.
@@ -17,6 +18,12 @@ export function uniforms(scene:Scene,shadows:ShadowGenerator){
     const a=4*Math.floor(random()*25),b=random()*256;
     g.fillRect(x+a,b,12,8);g.fillRect(x+a+8,b+5,16,6);
    }
+   if(k===0||k===3){
+    for(let j=0;j<256;j++){
+     g.fillStyle='rgba(0,0,0,'+(.085+.08*Math.sin(j*.19+2*Math.cos(j*.065)))+')';g.fillRect(x,j,128,1);
+     if(j%5===0)for(const offset of [27,95]){g.fillStyle='#ffedcd72';g.fillRect(x+offset,j,1,3);}
+    }
+   }
    for(let j=0;j<256;j+=2){
     g.fillStyle=j%12?'#ffffff0d':'#00000020';g.fillRect(x,j,128,1);
    }
@@ -27,6 +34,8 @@ export function uniforms(scene:Scene,shadows:ShadowGenerator){
   mat.backFaceCulling=false;mat.twoSidedLighting=true;
   return mat;
  }
+ const portrait=new StandardMaterial('portrait',scene);
+ portrait.specularColor=new Color3(.07,.06,.055);portrait.backFaceCulling=false;portrait.twoSidedLighting=true;
  const blue=atlas('navy ripstop','#344c62','#278dcf');
  const orange=atlas('ochre ripstop','#765238','#df7130');
  const olive=atlas('field ripstop','#565d44','#acb671');
@@ -41,7 +50,8 @@ export function uniforms(scene:Scene,shadows:ShadowGenerator){
     rings.forEach(([y,w,d,z=0,x=0],j)=>{
      for(let i=0;i<=sides;i++){
       const angle=Math.PI*2*i/sides+(sides===4?Math.PI/4:0);
-      positions.push((x+w*Math.sin(angle))/100,y/100,(z+d*Math.cos(angle))/100);
+      const fold=color===0&&sides>4?1+.047*Math.sin(5*angle+j*2.7+variant):1;
+      positions.push((x+w*fold*Math.sin(angle))/100,y/100,(z+d*fold*Math.cos(angle))/100);
       uvs.push((color+.04+.92*i/sides)/8,.06+.88*j/(rings.length-1));
       if(j&&i){
        const a=first+(j-1)*(sides+1)+i-1,b=a+sides+1;
@@ -87,20 +97,46 @@ export function uniforms(scene:Scene,shadows:ShadowGenerator){
     if(variant%2)b(4,15,49,-13,2,22,2);
     s(3,[[51,11,10],[56,12,11],[61,9,8]]);
    });
-   section(root,'head',(s,b)=>{
-    s(4,[[55,6,6],[61,8,9],[64,9,12,1],[72,10,12,1],[81,10,11],[85,1,1]]);
-    s(variant===1?2:0,[[74,12,14],[79,13,15],[85,11,13],[89,7,9],[90,0,0]]);
-    s(2,[[74,12.5,14.4],[76,12.5,14.4]]);
-    s(1,[[78,13.2,15.2],[80,13.1,15.1]]);
-    b(4,0,72,11,20,6.8,5);
+   const neck=new TransformNode('neck',scene);
+   neck.parent=root;neck.position.y=.56;
+   const face=new Mesh('face',scene),data=new VertexData();
+   const skin=Color3.FromHexString(['#b27955','#d19a77','#975f40','#734934','#dfb28f'][variant]);
+   const hair=Color3.FromHexString(['#352417','#211c19','#63422b','#161419','#463832'][variant]);
+   const colors:number[]=[],positions:number[]=[],normals:number[]=[];
+   for(let i=0;i<head.pos.length;i+=3){
+    const x=head.pos[i]/10000,y=head.pos[i+1]/10000,z=head.pos[i+2]/10000;
+    const scalp=y>.19+z*.36-.19*Math.abs(x)+.005*Math.sin(x*79+variant);
+    const beard=variant%2&&z>.034?Math.min(.63,Math.max(0,(.107+Math.abs(x)*.39-y)*22)):0;
+    const scale=scalp?1+[.035,.13,.06,.02,.08][variant]:1;
+    positions.push(x*scale*(.91+.04*variant),y+(scale-1)*.08,z*scale);
+    const tone=scalp?hair:Color3.Lerp(skin,hair,beard);
+    if(!scalp&&z>.09&&Math.abs(x)<.027&&y>.089&&y<.104)tone.g*=.8;
+    const light=.94+.055*Math.sin(i*53)+(y<.08?-.12:0);
+    colors.push(tone.r*light,tone.g*light,tone.b*light,1);
+   }
+   VertexData.ComputeNormals(positions,head.idx,normals);
+   Object.assign(data,{positions,indices:head.idx,normals,colors});data.applyToMesh(face);
+   face.parent=neck;face.material=portrait;face.metadata={actor:index,zone:'head'};face.isPickable=false;
+   face.receiveShadows=true;shadows.addShadowCaster(face);
+   section(neck,'head',(s,b)=>{
     for(const side of [-1,1]){
-     b(variant===2?5:7,side*5,72,13.8,8.7,5,.9);
-     b(6,side*5,73.6,14.3,7,.35,.2);
-     b(2,side*11,71,0,4,10,7);
+     const x=side*3.55*(.91+.04*variant);
+     s(6,[[14.8,0,0,7.3,x],[15.65,1.56,1.34,7.3,x],[16.65,0,0,7.3,x]]);
+     b(4,x,15.7,8.63,.69,.76,.25);b(4,x,17.4,8.55,3.8,.5,.5);
     }
-    if(variant===0||variant===4)b(2,0,80,14,7,6,3);
-    for(let j=-1;j<2;j++)b(3,0,65+j*1.6,13,8,1,1);
+    if(variant===1||variant===3)return;
+    const cap=variant===2;
+    s(cap?3:0,[[19,11,13],[22,11.5,13],[27,10,12],[30,6,8],[31,0,0]]);
+    s(2,[[19,11.6,13.4],[20,11.6,13.4]]);
+    s(1,[[22,11.6,13.4],[23,11.4,13.2]]);
+    if(cap){b(2,0,19,12,17,1,9);return;}
+    for(const side of [-1,1])b(2,side*10,15,0,4,10,7);
+    if(variant===4){
+     b(4,0,16,9,18,5,4);
+     for(const side of [-1,1])b(7,side*4.5,16,11,8,4,.9);
+    }
    });
+   return neck;
   }
   function limb(side:number,hip:TransformNode,knee:TransformNode,shoulder:TransformNode,elbow:TransformNode){
    section(hip,'leg',(s,b)=>{
