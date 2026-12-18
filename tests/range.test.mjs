@@ -15,7 +15,7 @@ test('range soldier includes the original animation, finger joints and local tex
  for(const item of [...doc.images,...doc.buffers])assert.equal(item.uri,undefined);
  assert.equal(doc.nodes.filter(n=>/_(Mid|Thumb|Ring|Pinky|Index)[123]_/.test(n.name)).length,30);
 });
-test('both wrists reach the grip targets across the original idle clip',()=>{
+test('wrists, finger direction and support contacts hold throughout the idle clip',()=>{
  const engine=new NullEngine(),scene=new Scene(engine);
  scene.useRightHandedSystem=true;
  try{
@@ -31,17 +31,34 @@ test('both wrists reach the grip targets across the original idle clip',()=>{
   doc.nodes.forEach((n,i)=>n.children?.forEach(j=>nodes[j].parent=nodes[i]));
   const mount=new TransformNode('mount',scene);
   const anim=doc.animations[0];
+  // Channels in this GLB have different key counts. Sample by their timestamps.
+  function floats(id,dim){
+   const a=doc.accessors[id],view=doc.bufferViews[a.bufferView];
+   assert.equal(a.componentType,5126);
+   assert.equal(view.byteStride??dim*4,dim*4);
+   const offset=length+28+(view.byteOffset||0)+(a.byteOffset||0);
+   return new Float32Array(data.buffer,data.byteOffset+offset,a.count*dim);
+  }
+  const tracks=anim.channels.map(({sampler,target})=>{
+   const {input,output,interpolation}=anim.samplers[sampler];
+   assert.equal(interpolation??'LINEAR','LINEAR');
+   const rotation=target.path==='rotation',dim=rotation?4:3;
+   const times=floats(input,1),values=floats(output,dim);
+   const key=i=>rotation?Quaternion.FromArray(values,i*dim):V.FromArray(values,i*dim);
+   return {times,key,target,rotation};
+  });
+  const timeline=tracks.reduce((a,t)=>a.length>t.times.length?a:t.times,[]);
   function sample(time){
-   for(const {sampler,target} of anim.channels){
-    const a=doc.accessors[anim.samplers[sampler].output];
-    const view=doc.bufferViews[a.bufferView];
-    const dim=a.type==='VEC4'?4:3;
-    const offset=length+28+(view.byteOffset||0)+(a.byteOffset||0)+Math.floor(time*(a.count-1))*dim*4;
-    const v=new Float32Array(data.buffer,data.byteOffset+offset,dim);
+   for(const {times,key,target,rotation} of tracks){
+    let i=0,j=times.length-1;
+    while(j-i>1){
+     const mid=(i+j)>>1;
+     if(times[mid]<=time)i=mid;else j=mid;
+    }
     const t=nodes[target.node];
-    if(target.path==='rotation')t.rotationQuaternion.copyFromFloats(...v);
-    if(target.path==='translation')t.position.copyFromFloats(...v);
-    if(target.path==='scale')t.scaling.copyFromFloats(...v);
+    const weight=i===j?0:Math.min(1,Math.max(0,(time-times[i])/(times[j]-times[i])));
+    if(rotation)Quaternion.SlerpToRef(key(i),key(j),weight,t.rotationQuaternion);
+    else V.LerpToRef(key(i),key(j),weight,target.path==='translation'?t.position:t.scaling);
    }
   }
   sample(0);
@@ -49,9 +66,26 @@ test('both wrists reach the grip targets across the original idle clip',()=>{
   const hands=['R','L'].map(s=>nodes.find(n=>n.name.includes('_'+s+'_Hand_')));
   for(let id=0;id<3;id++){
    let max=[0,0];
-   for(let k=0;k<=32;k++){
-    sample(k/32);
+   for(const time of timeline){
+    sample(time);
     const targets=pose(id);
+    const inverse=mount.computeWorldMatrix(true).clone().invert();
+    const local=name=>V.TransformCoordinates(nodes.find(n=>n.name.startsWith('CC_Base_'+name+'_'))
+      .computeWorldMatrix(true).getTranslation(),inverse);
+    // The index follows the receiver, while the other fingers wrap around it.
+    const index=local('R_Index3'),base=local('R_Index1');
+    assert.ok(index.z-base.z>.056&&index.x<-.02&&index.y>local('R_Mid3').y);
+    const thumb=local('L_Thumb3'),middle=local('L_Mid2');
+    if(id===0){
+     assert.ok(middle.z>.05&&middle.z<.09&&thumb.x>0);
+     assert.ok(V.Distance(local('L_Hand'),local('R_Hand'))<.13);
+    }else{
+     assert.ok(middle.z>.22&&middle.z<.34&&middle.y<.036);
+     assert.ok(thumb.y>middle.y+.055&&thumb.x>0&&middle.x<0);
+     const shoulder=local('R_Upperarm');
+     const butt=new V(0,id===1?.027:-.035,id===1?-.259:-.254);
+     assert.ok(V.Distance(shoulder,butt)<.14);
+    }
     hands.forEach((h,i)=>max[i]=Math.max(max[i],V.Distance(h.computeWorldMatrix(true).getTranslation(),targets[i])));
    }
    console.log({id,max});

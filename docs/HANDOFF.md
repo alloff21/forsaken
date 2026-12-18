@@ -183,3 +183,9 @@ Chromium at 1060 × 680 verified the yard, walking toggle, weapon view and retur
 Local inspection page for DanlyVostok's supplied GLB. Press 1, 2, 3 or 0 for pistol, carbine, rifle or the original idle. All three poses use both arms, with wrist targets sampled at 33 times per weapon in tests. The pose test measures wrist position only. Fingers still follow the original clip. No combat, walking or reloads here. Earlier experimental changes to the old scout were left out of this commit.
 
 Local checks passed 46 tests, TypeScript, production build and audit. Chromium with SwiftShader at 940 × 660 showed controls after 5.57 s with about 97 MB JS heap. Checked switching, reset, credits and HUD visibility. See RANGE.md for captures. This is not an M3 benchmark. No public deployment requested for this version.
+
+## V0.6.4 · Локальный оружейный полигон
+
+На /range.html обновлены три позы по фотографиям. Клавиша G меняет сторону крупного плана. Ссылки, ограничения и кадры находятся в RANGE.md. Основная игра и опубликованная версия без изменений.
+
+Пройдены 46 тестов и сборка. Проверены 500 кадров ожидания на каждое оружие с допуском смещения запястий 1 мм. В Chromium проверены переключение оружия, крупные планы и возврат к исходной позе. В локальном запуске с программным рендерингом загрузка заняла 5,68 с, JS heap около 102 МБ. На Mac M3 производительность не измерялась.

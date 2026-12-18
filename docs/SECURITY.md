@@ -105,3 +105,7 @@ Reviewed both site entry points and CSP, game and study input, rendering and loa
 ## V0.6.3 · local equipment range
 
 Reviewed the three Vite entry points, CSP and DOM handling, asset loaders, npm scripts, build and Pages workflow. The new page uses fixed local asset URLs, no persistent storage or remote downloads, and retains the existing restrictive CSP. Tests verify that the supplied model embeds its images and buffers and includes the expected rig. No new dependencies or CI permissions. Temporary lock resolution with install scripts disabled and npm audit --audit-level=high returned zero vulnerabilities. Binary asset parsing, the unlocked dependency graph, the version-tagged deploy action and large browser bundles remain risks.
+
+## V0.6.4 · Оружейный полигон
+
+Проверены изменения поз, управления камерой и тестов. Новых зависимостей, сетевых запросов во время игры и изменений CSP нет. Внешние ссылки на фотографии приведены только в документации. npm audit с временным lock-файлом выявил 0 уязвимостей. Тесты и сборка прошли, Vite предупреждает о размере пакета.

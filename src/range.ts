@@ -15,8 +15,18 @@ async function range(){
  camera.lowerBetaLimit=.49;camera.upperBetaLimit=1.77;camera.panningSensibility=0;
  camera.wheelDeltaPercentage=.09;camera.pinchDeltaPercentage=.006;
  camera.attachControl(canvas,true);
+ let reverse=false;
+ function inspect(){
+  camera.inertialAlphaOffset=camera.inertialBetaOffset=camera.inertialRadiusOffset=0;
+  camera.alpha=reverse?.32:2.72;
+  camera.beta=1.48;
+  camera.radius=Math.max(1.17,1.05/engine.getAspectRatio(camera));
+  reverse=!reverse;
+ }
  const reset=()=>{
-  camera.alpha=1.92;camera.beta=1.45;camera.radius=Math.min(4.45,Math.max(3.24,1.85/engine.getAspectRatio(camera)));
+  reverse=false;
+  camera.inertialAlphaOffset=camera.inertialBetaOffset=camera.inertialRadiusOffset=0;
+  camera.alpha=2.32;camera.beta=1.45;camera.radius=Math.min(4.45,Math.max(3.24,1.85/engine.getAspectRatio(camera)));
  };
  reset();
  const shadows=daylight(scene);
@@ -56,7 +66,7 @@ async function range(){
  const base=import.meta.env.BASE_URL;
  const [model,rifle]=await Promise.all(['range/soldier.glb','study/walnut.glb'].map(file=>SceneLoader.ImportMeshAsync('',base,file,scene)));
  const mount=new TransformNode('Handgrips',scene);
- const wood=rifle.meshes[0];wood.rotationQuaternion=null;wood.rotation.y=-Math.PI/2;wood.position.set(0,.04,.33);
+ const wood=rifle.meshes[0];wood.rotationQuaternion=null;wood.rotation.y=-Math.PI/2;wood.position.set(0,.012,.366);
  const weapons=[rangeWeapon(scene,false),rangeWeapon(scene,true),wood];
  for(const gun of weapons)gun.parent=mount;
  for(const mesh of [...model.meshes,...mount.getChildMeshes()]){
@@ -74,18 +84,21 @@ async function range(){
  const dialog=document.querySelector('dialog')!;
  document.querySelector('#info')!.addEventListener('click',()=>dialog.showModal());
  document.querySelector('#close')!.addEventListener('click',()=>dialog.close());
+ document.querySelector('#grip')!.addEventListener('click',inspect);
  document.querySelector('#reset')!.addEventListener('click',reset);
  window.addEventListener('keydown',e=>{
   if(dialog.open||e.repeat||e.altKey||e.metaKey||e.ctrlKey)return;
   const i=['Digit1','Digit2','Digit3','Digit0'].indexOf(e.code);
   if(i>=0)select(i);
+  if(e.code==='KeyG')inspect();
   if(e.code==='KeyH')document.body.classList.toggle('clean');
  });
  window.addEventListener('resize',()=>engine.resize());
  scene.onBeforeRenderObservable.add(()=>{
   pose(current);
   const close=Math.min(1,Math.max(0,(2.88-camera.radius)/1.4));
-  camera.target.set(0,.95+.36*close,current===3?0:.245*close);
+  const height=current===3?1.13:current===0?1.48:1.41;
+  camera.target.set(0,.95+(height-.95)*close,current===3?0:(current===0?.39:.301)*close);
  });
  await scene.whenReadyAsync();
  load.hidden=true;document.querySelector('footer')!.hidden=false;

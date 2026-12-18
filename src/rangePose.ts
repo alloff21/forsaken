@@ -1,47 +1,98 @@
 import {Quaternion as Q,Space,Vector3 as V,type TransformNode} from '@babylonjs/core';
 import {joint} from './stride.ts';
 
-// The imported animation drives the spine. Solve shoulders, elbows and gloves
-// after sampling it, preserving the original finger rotations.
+// Calibrated in weapon space. +Z follows the barrel, +X points to the left glove.
+const fingers=['Index','Mid','Ring','Pinky','Thumb'];
+const pos=(n:TransformNode)=>n.computeWorldMatrix(true).getTranslation();
+function align(node:TransformNode,from:V,to:V){
+ const q=Q.FromUnitVectorsToRef(from.normalize(),to.normalize(),Q.Identity());
+ const axis=new V(q.x,q.y,q.z);
+ if(axis.lengthSquared()>1e-12)node.rotate(axis.normalize(),2*Math.acos(Math.min(1,q.w)),Space.WORLD);
+}
+
 export function rangePose(nodes:TransformNode[],mount:TransformNode){
  const find=(id:string)=>nodes.find(n=>n.name.startsWith('CC_Base_'+id+'_'))!;
- const pos=(n:TransformNode)=>n.computeWorldMatrix(true).getTranslation();
- const arms=['R','L'].map(side=>['Upperarm','Forearm','Hand','Index1','Pinky1','Mid1'].map(k=>find(side+'_'+k)));
- function align(node:TransformNode,from:V,to:V){
-  const q=Q.FromUnitVectorsToRef(from.normalize(),to.normalize(),Q.Identity());
-  const axis=new V(q.x,q.y,q.z);
-  if(axis.lengthSquared()>1e-12)node.rotate(axis.normalize(),2*Math.acos(Math.min(1,q.w)),Space.WORLD);
- }
- const spine=find('Spine02');
+ const arms=['R','L'].map(side=>{
+  const bone=(name:string)=>find(side+'_'+name);
+  return {clavicle:bone('Clavicle'),upper:bone('Upperarm'),lower:bone('Forearm'),hand:bone('Hand'),
+   digits:fingers.map(name=>[1,2,3].map(i=>bone(name+i)))};
+ });
+ const spine=find('Spine02'),neck=find('NeckTwist01');
  const reference=pos(spine);
+ // The idle clip includes large sideways glances. Retain breathing and small
+ // head movements while the weapon is raised, with no edits to the source GLB.
+ const gaze=[neck,find('NeckTwist02'),find('Head')].map(node=>({
+  node,neutral:node.rotationQuaternion!.clone()
+ }));
  return (id:number)=>{
   if(id===3)return;
-  const pistol=id===0;
-  if(pistol)mount.position.set(-.038,1.287,.355);
-  else if(id===1)mount.position.set(-.071,1.298,.223);
-  else mount.position.set(-.065,1.302,.218);
+  const pistol=id===0,wood=id===2;
+  for(const {node,neutral} of gaze){
+   const rotation=node.rotationQuaternion!;
+   Q.SlerpToRef(neutral,rotation,pistol?.18:.09,rotation);
+  }
+  // Distribute the reach over the torso and shoulder girdle before solving the arms.
+  const yaw=pistol?-.09:-.45;
+  spine.rotate(V.Up(),yaw,Space.WORLD);
+  spine.rotate(V.Right(),pistol?.10:.21,Space.WORLD);
+  neck.rotate(V.Up(),-yaw+(pistol?0:.19),Space.WORLD);
+  neck.rotate(V.Forward(),pistol?0:.24,Space.WORLD);
+  for(const [i,arm] of arms.entries()){
+   arm.clavicle.rotate(V.Up(),(i?-1:1)*(pistol?.68:.37),Space.WORLD);
+  }
+  if(pistol)mount.position.set(-.032,1.515,.504);
+  else if(wood)mount.position.set(-.082,1.454,.253);
+  else mount.position.set(-.082,1.433,.256);
   mount.position.addInPlace(pos(spine).subtract(reference));
-  mount.rotation.set(pistol?.13:.28,pistol?.12:.86,0);
+  mount.rotation.set(pistol?.015:.038,pistol?.05:.24,0);
   const matrix=mount.computeWorldMatrix(true);
+  const axis=(x:number,y:number,z:number)=>V.TransformNormal(new V(x,y,z),matrix).normalize();
   const targets:V[]=[];
-  for(const [i,[upper,lower,hand,index,little,middle]] of arms.entries()){
+  for(const [i,{upper,lower,hand,digits}] of arms.entries()){
    const support=i===1&&!pistol;
-   const target=i===0?new V(-.036,0,-.085):pistol?new V(.058,-.014,-.065):
-     new V(.043,-.043,id===1?.209:.221);
+   let target:V;
+   if(i===0)target=wood?new V(-.036,-.012,-.084):new V(-.041,-.011,-.086);
+   else if(pistol)target=new V(.062,-.031,-.052);
+   else target=wood?new V(.074,.045,.254):new V(.074,.073,.219);
    const a=pos(upper),b=pos(lower),c=pos(hand);
    const end=V.TransformCoordinates(target,matrix);
    targets.push(end);
-   const elbow=joint(a,end,b.subtract(a),c.subtract(b),new V(i?.7:-.7,-1,-.28));
+   const elbow=joint(a,end,b.subtract(a),c.subtract(b),new V(i?.38:wood?-1.1:-.87,-1,-.32));
    align(upper,b.subtract(a),elbow.subtract(a));
    const moved=pos(lower);
    align(lower,pos(hand).subtract(moved),end.subtract(moved));
-   const up=V.TransformNormal(support?new V(0,.4,-1):V.Up(),matrix).normalize();
-   const edge=()=>pos(index).subtract(pos(little));
-   align(hand,edge(),up);
-   const along=pos(middle).subtract(pos(hand));
+
+   // Define the hand frame by the row of knuckles and the long axis of the palm.
+   const up=support?axis(0,.24,.971):wood?axis(0,.983,.184):axis(0,1,.17);
+   const [index,middle,,little]=digits;
+   align(hand,pos(index[0]).subtract(pos(little[0])),up);
+   const along=pos(middle[0]).subtract(pos(hand));
    const palm=along.subtract(up.scale(V.Dot(along,up))).normalize();
-   const forward=V.TransformNormal(support?new V(-.18,1,.4):new V(i?-.32:.08,0,1),matrix).normalize();
+   const forward=support?axis(-.68,-.711,.176):wood?axis(.04,-.184,.983):axis(i?-.12:.06,-.17,1);
    hand.rotate(up,Math.atan2(V.Dot(up,V.Cross(palm,forward)),V.Dot(palm,forward)),Space.WORLD);
+
+   // Match the first two segments of each finger to its own contact arc.
+   // The last phalanx inherits the curl in the supplied clip.
+   for(const [j,[base,mid,tip]] of digits.entries()){
+    let first:V,second:V;
+    if(support){
+     first=axis(-1,.44+j*.043,.08);second=axis(-.44,1,.13);
+     if(j===4){first=axis(-.18,.76,.62);second=axis(-.12,.36,1);}
+    }else if(i){
+     first=axis(-.95,-.05,.32);second=axis(-1,.02,-.24);
+     if(j===4){first=axis(-.24,.72,1);second=axis(-.12,.03,1);}
+    }else if(j===0){
+     first=axis(-.04,.28,1);second=axis(.07,.06,1);
+    }else if(j===4){
+     first=axis(.86,.73,.28);second=axis(.86,.08,.75);
+     if(wood){first=axis(.9,.59,.25);second=axis(.78,-.14,.7);}
+    }else{
+     first=axis(1,-.06,.46-j*.06);second=axis(.56,-.12,-1);
+     if(wood){first=axis(.92,-.46+.17*(j-1),-.18);second=axis(.54,.86,-.22);}
+    }
+    align(base,pos(mid).subtract(pos(base)),first);
+    align(mid,pos(tip).subtract(pos(mid)),second);
+   }
   }
   return targets;
  };
