@@ -1,3 +1,4 @@
+import {equipTeam} from './rangeTeams';
 import {ArcRotateCamera,Color3,DirectionalLight,DynamicTexture,Engine,ImageProcessingConfiguration,MeshBuilder,Scene,SceneLoader,StandardMaterial,TransformNode,Vector3 as V} from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import {surface} from './materials';
@@ -15,8 +16,15 @@ async function range(){
  camera.lowerBetaLimit=.49;camera.upperBetaLimit=1.77;camera.panningSensibility=0;
  camera.wheelDeltaPercentage=.09;camera.pinchDeltaPercentage=.006;
  camera.attachControl(canvas,true);
- let reverse=false;
+ let reverse=false,focus=0;
+ const teams=Array.from(document.querySelectorAll<HTMLButtonElement>('#teams button'));
+ function showTeam(i:number){
+  focus=i;
+  teams.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
+  reset();
+ }
  function inspect(){
+  if(!focus)showTeam(1);
   camera.inertialAlphaOffset=camera.inertialBetaOffset=camera.inertialRadiusOffset=0;
   camera.alpha=reverse?.32:2.72;
   camera.beta=1.48;
@@ -26,9 +34,10 @@ async function range(){
  const reset=()=>{
   reverse=false;
   camera.inertialAlphaOffset=camera.inertialBetaOffset=camera.inertialRadiusOffset=0;
-  camera.alpha=2.32;camera.beta=1.45;camera.radius=Math.min(4.45,Math.max(3.24,1.85/engine.getAspectRatio(camera)));
+  camera.alpha=focus?2.32:1.83;camera.beta=1.45;
+  camera.radius=Math.min(4.45,Math.max(3.72,(focus?1.85:2.58)/engine.getAspectRatio(camera)));
  };
- reset();
+ teams.forEach((b,i)=>b.onclick=()=>showTeam(i));showTeam(0);
  const shadows=daylight(scene);
  const sun=shadows.getLight() as DirectionalLight;
  sun.position.set(-3,5,6);sun.direction=sun.position.negate().normalize();
@@ -61,23 +70,35 @@ async function range(){
   tex.uScale=-1;tex.hasAlpha=true;tex.drawText('0'+(i+1),null,182,'bold 172px sans-serif','#ded9bc','transparent');
   stencil.diffuseTexture=tex;stencil.useAlphaFromDiffuseTexture=true;number.material=stencil;
  }
- const ring=MeshBuilder.CreateTorus('Stand',{diameter:1.82,thickness:.018,tessellation:96},scene);
- ring.material=paint;
  const base=import.meta.env.BASE_URL;
- const [model,rifle]=await Promise.all(['range/soldier.glb','study/walnut.glb'].map(file=>SceneLoader.ImportMeshAsync('',base,file,scene)));
- const mount=new TransformNode('Handgrips',scene);
- const wood=rifle.meshes[0];wood.rotationQuaternion=null;wood.rotation.y=-Math.PI/2;wood.position.set(0,.012,.366);
- const weapons=[rangeWeapon(scene,false),rangeWeapon(scene,true),wood];
- for(const gun of weapons)gun.parent=mount;
- for(const mesh of [...model.meshes,...mount.getChildMeshes()]){
-  if(mesh.getTotalVertices()){mesh.receiveShadows=true;shadows.addShadowCaster(mesh,false);}
- }
- const idle=model.animationGroups[0];idle.start(true);idle.goToFrame(0);
- const pose=rangePose(model.transformNodes,mount);
+ const [model,rifle]=await Promise.all(['range/soldier.glb','study/walnut.glb'].map(file=>SceneLoader.LoadAssetContainerAsync(base,file,scene)));
+ const spacing=.66;
+ const fighters=[-spacing,spacing].map((x,i)=>{
+  const stand=new TransformNode('Team '+i,scene);stand.position.x=x;
+  const ring=MeshBuilder.CreateTorus('Stand',{diameter:1.22,thickness:.014,tessellation:96},scene);
+  ring.material=paint;ring.parent=stand;
+  const actor=model.instantiateModelsToScene(name=>name,true,{doNotInstantiate:true});
+  for(const root of actor.rootNodes)root.parent=stand;
+  equipTeam(stand.getChildMeshes(),i===1);
+  const mount=new TransformNode('Handgrips',scene);mount.parent=stand;
+  const wood=rifle.instantiateModelsToScene(name=>name,false,{doNotInstantiate:true}).rootNodes[0] as TransformNode;
+  wood.rotationQuaternion=null;wood.rotation.y=-Math.PI/2;wood.position.set(0,.012,.366);
+  const weapons=[rangeWeapon(scene,false),rangeWeapon(scene,true),wood];
+  for(const gun of weapons)gun.parent=mount;
+  for(const mesh of stand.getChildMeshes()){
+   // Bind-pose bounds can miss the animated sleeves and cap at close range.
+   if(mesh.skeleton)mesh.alwaysSelectAsActiveMesh=true;
+   if(mesh.getTotalVertices()&&mesh.isEnabled()){mesh.receiveShadows=true;shadows.addShadowCaster(mesh,false);}
+  }
+  const idle=actor.animationGroups[0];idle.start(true);idle.goToFrame(i*80);
+  const pose=rangePose(stand.getChildTransformNodes(),mount);
+  return {stand,weapons,pose};
+ });
  const buttons=Array.from(document.querySelectorAll<HTMLButtonElement>('nav button'));
  let current=1;
  function select(i:number){
-  current=i;weapons.forEach((w,n)=>w.setEnabled(n===i));
+  current=i;
+  for(const {weapons} of fighters)weapons.forEach((w,n)=>w.setEnabled(n===i));
   buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(i===n)));
  }
  buttons.forEach((b,i)=>b.onclick=()=>select(i));select(current);
@@ -90,15 +111,19 @@ async function range(){
   if(dialog.open||e.repeat||e.altKey||e.metaKey||e.ctrlKey)return;
   const i=['Digit1','Digit2','Digit3','Digit0'].indexOf(e.code);
   if(i>=0)select(i);
+  if(e.code==='KeyT')showTeam((focus+1)%3);
   if(e.code==='KeyG')inspect();
   if(e.code==='KeyH')document.body.classList.toggle('clean');
  });
  window.addEventListener('resize',()=>engine.resize());
  scene.onBeforeRenderObservable.add(()=>{
-  pose(current);
+  fighters.forEach(({stand,pose},i)=>{
+   stand.setEnabled(!focus||focus===i+1);
+   pose(current);
+  });
   const close=Math.min(1,Math.max(0,(2.88-camera.radius)/1.4));
   const height=current===3?1.13:current===0?1.48:1.41;
-  camera.target.set(0,.95+(height-.95)*close,current===3?0:(current===0?.39:.301)*close);
+  camera.target.set(focus?fighters[focus-1].stand.position.x:0,.95+(height-.95)*close,current===3?0:(current===0?.39:.301)*close);
  });
  await scene.whenReadyAsync();
  load.hidden=true;document.querySelector('footer')!.hidden=false;

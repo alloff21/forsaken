@@ -93,3 +93,18 @@ test('wrists, finger direction and support contacts hold throughout the idle cli
   }
  }finally{engine.dispose();}
 });
+
+test('range loadout matches separate helmet, belt, pouches and head joint in the supplied GLB',()=>{
+ const parts=doc.meshes.map(m=>m.primitives[0]);
+ const count=p=>doc.accessors[p.attributes.POSITION].count;
+ const byMaterial=name=>parts.filter(p=>doc.materials[p.material].name===name);
+ assert.equal(byMaterial('Mark_Helmet1').length,2);
+ const pouches=byMaterial('Mark_Pouches_1').map(count);
+ assert.deepEqual(pouches,[2370,854,802,484,1510,608,361,2064,1982,991,587]);
+ const head=byMaterial('Mark_HeadMasked')[0];
+ const joints=doc.accessors[head.attributes.JOINTS_0];
+ assert.equal(joints.componentType,5123);
+ const offset=20+length+8+(doc.bufferViews[joints.bufferView].byteOffset??0)+(joints.byteOffset??0);
+ const joint=data.readUInt16LE(offset);
+ assert.match(doc.nodes[doc.skins[0].joints[joint]].name,/^CC_Base_Head_/);
+});

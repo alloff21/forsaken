@@ -89,3 +89,5 @@ The scout retains the credited CC BY 3.0 base. Original additions include a cont
 
 - [Soldier Full Tactical Gear](https://sketchfab.com/3d-models/soldier-full-tactical-gear-850593a8c7114c188395ba1849a66eb9) by [DanlyVostok](https://sketchfab.com/1799danly), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The user-provided 1K GLB is stored unchanged in public/range/soldier.glb, SHA-256 f00982db81b70687f89803fa1427f4caf99c324d64b6a0992ebf769ab054e71c. The range adjusts arm poses at runtime and adds equipment. Attribution is included in the page and public/range/LICENSE.txt.
 - Original procedural sidearm and carbine. The range reuses the Poly Haven CC0 Bolt Action Rifle 7.62 and existing local PBR textures and environment.
+
+V0.6.5 uses two instances of the same unchanged DanlyVostok soldier. The light variant hides selected helmet and pouch meshes and tints existing PBR materials. The skinned cap, procedural twill texture and sleeve markings are original FORSAKEN additions in src/rangeTeams.ts.

@@ -23,3 +23,11 @@ dialog::backdrop{background:#0d1418ac}
 a{color:#ffbf69}
 #close{float:right;background:#324448}
 @media(max-width:620px){header{left:8px;display:grid;gap:0}aside{right:10px}button{font-size:11px;padding:11px 7px}span,output{font-size:10px}#help{max-width:95vw}}
+#teams{position:fixed;top:78px;left:50%;transform:translateX(-50%);display:flex;gap:4px;white-space:nowrap;pointer-events:auto}
+#teams button{border-bottom:3px solid transparent;padding:7px 12px}
+#teams button:nth-child(2){border-color:#499de8}
+#teams button:nth-child(3){border-color:#da523e}
+@media(max-width:620px){#teams button{padding:7px}#teams{top:72px}}
+@media(min-width:1010px){#teams{top:25px}}
+@media(min-width:621px) and (max-width:1009px){body:has(#teams) header span{display:none}#teams{top:25px;left:44%}}
+@media(min-width:621px) and (max-width:840px){body:has(#teams) header{display:none}#teams{left:15px;transform:none}}
