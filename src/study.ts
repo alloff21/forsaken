@@ -161,7 +161,7 @@ async function study(){
  let view=0,angle=0,pitch=0,zoom=1;
  function pose(){
   if(view===1){
-   const center=man.position.add(new V(0,.92,0));
+   const center=man.position.add(new V(0,.92+.94*Math.max(0,1-zoom),0));
    camera.position.copyFrom(center.add(new V(Math.sin(angle),pitch,Math.cos(angle)).scale(2.8*zoom)));
    camera.setTarget(center);
   }

@@ -80,3 +80,7 @@ The articulated figures, joint profiles, fabric atlases, carried props, first-pe
 ## V0.6.1 · movement study
 
 The same credited sources and licences apply. The rebuilt scout.glb replaces the baked walk with a 14-joint rig, fitted sleeves, shaped boots and tread. The revised support.glb separates forearms from the shared gloves and adds fitted cuffs. The runtime uses one glove pose in both views. No additional downloads or source models are required.
+
+## V0.6.2 · field clothing
+
+The scout retains the credited CC BY 3.0 base. Original additions include a contoured helmet cover and rim, side rails, belt hardware, pouch webbing and trouser folds. Blender runs scripts/study/textiles.py during preparation to generate the field print, canvas and tangent-space weave normal map from a fixed seed. The three 512 × 512 maps are embedded in scout.glb. No new third-party assets or runtime hosts.

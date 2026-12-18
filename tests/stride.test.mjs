@@ -75,3 +75,33 @@ test('stop finishes the step in place, restart preserves route position',()=>{
  s.requested=true;
  assert.ok(Math.abs(s.advance(.01).distance-b.distance)<.001);
 });
+
+test('braking at different points in the stride keeps the plant and settles both boots',()=>{
+ const {engine,actor,point}=scout();
+ try{
+  let drift=0;
+  for(let i=0;i<36;i++){
+   actor.stride.requested=true;
+   actor.update(1+i*.043);
+   actor.stride.requested=false;
+   const before=actor.stride.sample();
+   actor.update(.000001);
+   const after=actor.stride.sample();
+   for(let k=0;k<2;k++)assert.ok(V.Distance(before.feet[k].ankle,after.feet[k].ankle)<.00001);
+   let previous=after.distance;
+   for(let j=0;j<72;j++){
+    actor.update(1/60);
+    const frame=actor.stride.sample();
+    assert.ok(frame.distance>=previous-1e-8);
+    previous=frame.distance;
+    for(const f of frame.feet)if(f.lift<1e-9){
+     const p=point('boot'+f.side,new V(0,-.09,0));
+     drift=Math.max(drift,Math.hypot(p.x-f.plant.x,p.y,p.z-f.plant.z));
+    }
+   }
+   assert.equal(actor.stride.moving,false);
+  }
+  console.log({stopDrift:drift});
+  assert.ok(drift<.0001);
+ }finally{engine.dispose();}
+});

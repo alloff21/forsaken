@@ -13,6 +13,11 @@ for(const id of ['scout','support','walnut','works']){
   for(const item of [...doc.buffers,...(doc.images??[])])assert.equal(item.uri,undefined);
   assert.ok(doc.meshes.length&&doc.materials.length);
   if(id==='scout'){
+   for(const name of ['camo','Binding','Olive','Graphite']){
+    const mat=doc.materials.find(m=>m.name===name);
+    assert.ok(mat.normalTexture&&mat.pbrMetallicRoughness.baseColorTexture);
+    assert.ok(mat.pbrMetallicRoughness.baseColorFactor[0]<.6);
+   }
    assert.ok(doc.skins[0].joints.length>=14);
    const joints=doc.skins[0].joints.map(i=>doc.nodes[i].name);
    for(const name of ['carry','boot1','boot-1','upper1','upper-1','lower1','lower-1'])assert.ok(joints.includes(name));

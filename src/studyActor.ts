@@ -30,17 +30,24 @@ export function studyActor(root:TransformNode,weapon:TransformNode,shades:Transf
  function update(dt:number){
   time+=dt;
   const frame=stride.advance(dt);
-  const {root:at,feet,sway,twist}=frame;
+  const {root:at,feet,sway,twist,pelvis,support}=frame;
   root.position.set(at.x,0,at.z);root.rotation.y=at.yaw;
   hips.position.copyFrom(frame.hips);
-  const breath=Math.sin(2.42*time);
-  chest.rotationQuaternion=Q.RotationYawPitchRoll(.078*twist,.038+.009*breath,-.038*sway);
-  neck.rotationQuaternion=Q.RotationYawPitchRoll(-.068*twist+.12*Math.sin(time*.91),-.035-.007*breath,.032*sway);
-  carry.rotationQuaternion=Q.RotationYawPitchRoll(-.025*twist,.013*breath,.016*sway);
-  carry.position.copyFrom(origin).addInPlaceFromFloats(0,.005*breath,-.006*sway);
+  hips.rotationQuaternion=pelvis;
+  const breath=Math.sin(2.29*time+.21*Math.sin(time*.82));
+  const look=Math.sin(time*.83)+.32*Math.sin(time*1.83);
+  const shoulder=-.083*twist-.034*sway;
+  const torso=Q.RotationYawPitchRoll(shoulder+.014*look,
+   .064+.052*support+.013*breath+.012*sway*twist,-.022*sway+.008*look);
+  chest.rotationQuaternion=pelvis.conjugate().multiply(torso);
+  neck.rotationQuaternion=torso.conjugate().multiply(Q.RotationYawPitchRoll(
+   .16*support+.115*look,.036+.021*Math.sin(1.25*time),.012*sway));
+  carry.rotationQuaternion=Q.RotationYawPitchRoll(.034*twist,.019*breath-.032*support+.018*sway*twist,.027*sway);
+  carry.position.copyFrom(origin).addInPlaceFromFloats(.005*sway,.005*breath-.009*support,-.007*sway);
   for(const [i,{ankle,rotation,lift,side}] of feet.entries()){
    const {thigh,shin,boot}=legs[i];
-   const lower=solve(thigh,shin,boot.position,hips.position.add(thigh.position),ankle,new V(side*.105,0,1));
+   const lower=solve(thigh,shin,boot.position,hips.position.add(rotate(thigh.position,pelvis)),ankle,new V(side*.09,0,1));
+   thigh.rotationQuaternion=pelvis.conjugate().multiply(thigh.rotationQuaternion!);
    boot.rotationQuaternion=lower.conjugate().multiply(rotation);
    const shade=shades[i];
    shade.position.set(ankle.x,.004,ankle.z+.046);shade.scaling.setAll(1-lift*.48);

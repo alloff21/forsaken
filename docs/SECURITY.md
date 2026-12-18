@@ -97,3 +97,7 @@ Reviewed both Vite entries, source code including input, UI and loaders, offline
 ## V0.6.1 movement study
 
 Reviewed both application entries, input and rendering paths, local asset loading, Blender scripts, dependency configuration and Pages workflow. The new joint solver consumes local rig data and bounded render deltas. GLB tests verify embedded buffers and images. No new network destinations, persistence, dynamic script evaluation, dependencies, CSP or workflow permission changes. A temporary lock generated with install scripts disabled and npm audit --audit-level=high reported zero known vulnerabilities. Production build passed with the existing chunk size warning. Residual risks include parsing binary model data, dependency resolution without a tracked lock and the version-tagged Pages deploy action.
+
+## V0.6.2 · movement and textiles
+
+Reviewed both site entry points and CSP, game and study input, rendering and loading code, offline preparation, build dependencies, asset fetcher and Pages workflow. No new runtime requests, executable downloads, dynamic HTML, storage, CI permissions or dependencies. Textile maps are generated offline with Blender's bundled NumPy. The GLB regression checks cover embedded images, buffers and material factors. A fresh temporary dependency resolution with install scripts disabled and npm audit --audit-level=high found zero known vulnerabilities. Binary parsing, rebuilds without a committed lockfile and the deploy action referenced by major version remain risks.

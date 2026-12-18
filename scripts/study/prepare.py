@@ -117,6 +117,69 @@ def kit():
   piece('pouch',(x,-.244,1.178),(.022,.011,.052),edge)
   piece('pouch',(x,-.25,1.173),(.018,.01,.016),rubber)
 
+ # Fitted helmet shell. The lower rim rises above the headset at the sides.
+ def shell(name,rings,mat):
+  vs=[];fs=[];count=48
+  for z,r in rings:
+   for i in range(count):
+    a=i*2*pi/count
+    vs.append((.121*r*sin(a),-.038-.149*r*cos(a),z+.023*sin(a)**4*r**3+.013*cos(a)*r))
+  for j in range(len(rings)-1):
+   for i in range(count):
+    k=j*count+i;l=j*count+(i+1)%count
+    fs.append((k,l,l+count,k+count))
+  mesh=b.data.meshes.new(name);mesh.from_pydata(vs,[],fs);mesh.update()
+  o=b.data.objects.new('visor',mesh);b.context.collection.objects.link(o)
+  mesh.materials.append(mat)
+  for f in mesh.polygons:f.use_smooth=True
+ shell('Helmet cover',[(1.655,.95),(1.662,1),(1.713,.98),(1.757,.88),(1.79,.66),(1.806,.4),(1.811,.01)],b.data.materials['camo'])
+ shell('Helmet welt',[(1.651,.94),(1.653,1.01),(1.667,1.012),(1.669,.99)],rubber)
+ shell('Retention band',[(1.695,1.005),(1.716,.994)],edge)
+ piece('visor',(0,-.185,1.731),(.062,.018,.063),rubber,.009)
+ piece('visor',(0,-.197,1.727),(.039,.01,.036),edge)
+ for s in [-1,1]:
+  piece('visor',(s*.119,-.034,1.714),(.018,.116,.026),edge,.006)
+  for j in range(5):piece('visor',(s*.129,-.074+.019*j,1.714),(.005,.009,.014),rubber,.002)
+  for j in range(4):
+   piece('strapweb',(s*.158,-.133,1.075+j*.043),(.078,.025,.023),web,.005,.55*s)
+  for j in range(3):
+   piece('holster',(s*.251,-.02,.72+j*.027),(.011,.136,.017),web,.003)
+  piece('strapweb',(s*.096,-.123,.996),(.151,.039,.061),edge,.011,.22*s)
+  piece('strapweb',(s*.09,-.147,.996),(.028,.017,.065),web)
+ piece('strapweb',(0,-.167,.996),(.077,.023,.048),rubber,.006)
+ piece('strapweb',(0,-.18,.996),(.049,.009,.028),web)
+ for i in range(3):
+  x=(i-1)*.084
+  for z in (1.111,1.144):
+   piece('pouch',(x,-.237,z),(.075,.012,.015),web)
+  piece('pouch',(x,-.245,1.132),(.017,.011,.066),edge)
+
+ # Gathered gaiter with a raised bridge and asymmetric folds under the chin.
+ vs=[];fs=[];count=48
+ for j,(z,w,depth) in enumerate([(1.478,.103,.109),(1.49,.11,.115),(1.5,.096,.101),
+      (1.51,.102,.11),(1.52,.089,.094),(1.538,.087,.101),(1.548,.082,.104),
+      (1.558,.084,.11),(1.572,.079,.108),(1.591,.08,.111),(1.604,.082,.116),
+      (1.618,.081,.119),(1.623,.08,.116)]):
+  for i in range(count):
+   a=i*2*pi/count
+   nose=max(0,cos(a))**10
+   fold=sin(a*3+z*71)*.002+.003*cos(a*2-z*80)
+   vs.append(((w+fold)*sin(a),-.036-(depth+fold)*cos(a)-.007*nose,
+              z+.005*sin(a*2+j*.35)+.017*nose*(j/12)**3))
+  if j:
+   for i in range(count):
+    k=(j-1)*count+i;l=(j-1)*count+(i+1)%count
+    fs.append((k,l,l+count,k+count))
+ mesh=b.data.meshes.new('Gathered scarf');mesh.from_pydata(vs,[],fs);mesh.update()
+ scarf=b.data.objects.new('visor',mesh);b.context.collection.objects.link(scarf)
+ mesh.materials.append(edge);mesh.materials.append(rubber)
+ for f in mesh.polygons:
+  f.use_smooth=True
+  f.material_index=int(f.index//count in (0,11))
+ for s in [-1,1]:
+  for j in range(3):
+   piece('visor',(s*(.074+.014*j),-.117+.024*j,1.653),(.029,.027,.024),rubber,.007,s*.49)
+
 # Blender world is Z-up, facing -Y. The stock runs diagonally across the chest.
 mount=Matrix.Translation(Vector((-.185,-.145,1.404)))@Matrix.Rotation(-.93,4,'Z')@Matrix.Rotation(.24,4,'Y')@Matrix.Translation(Vector((.59,0,.039)))
 def arm_chain(s):
@@ -141,17 +204,6 @@ def agent():
   p=m.node_tree.nodes.get('Principled BSDF')
   p.inputs['Roughness'].default_value=.78
   if m.name=='steel':p.inputs['Metallic'].default_value=.75
-  if m.name=='camo':
-   # Remap the original camouflage into muted field cloth.
-   img=p.inputs['Base Color'].links[0].from_node.image
-   import numpy as np
-   pixels=np.array(img.pixels[:],dtype=np.float32).reshape(-1,4)
-   lum=np.sqrt(pixels[:,:3].mean(axis=1))
-   pixels[:,:3]=np.array([.023,.026,.019])+lum[:,None]*np.array([.175,.158,.102])
-   img.pixels.foreach_set(pixels.ravel());img.update();img.pack()
-  if m.name in ('rubber','leather'):
-   m.node_tree.links.remove(p.inputs['Base Color'].links[0])
-   p.inputs['Base Color'].default_value=(.029,.032,.028,1)
  kit()
  objects=list(b.context.scene.objects)
  for o in objects:
@@ -171,7 +223,10 @@ def agent():
       v.co.y*=.91
      if o.name=='legs':
       v.co.z-=.025 if z<.34 else 0
-      v.co.y+=.005*sin(z*91+6*x)*cos(21*x)
+      fold=.006*sin(z*92+9*x+17*y)*cos(19*x+z*13)
+      v.co.y+=fold+.004*sin(z*148+23*x)
+      v.co.x+=s*fold
+      if z<.34:v.co.z-=.052*(.34-z)/.1
     else:
      # Fit the sleeve to the same wrist markers used by grip.py.
      shoulder,elbow,wrist=arm_chain(s)
@@ -186,6 +241,10 @@ def agent():
      v.co=a.lerp(c,bend)
      v.co.y+=.005*sin(65*t+z*19)
  b.ops.object.select_all(action='DESELECT')
+ import sys
+ sys.path.insert(0,str(Path(__file__).parent))
+ from textiles import dress
+ dress(objects)
  rig=b.data.armatures.new('Field rig');arm=b.data.objects.new('Patrol',rig)
  b.context.collection.objects.link(arm);b.context.view_layer.objects.active=arm;arm.select_set(True)
  b.ops.object.mode_set(mode='EDIT')
