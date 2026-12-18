@@ -101,3 +101,7 @@ Reviewed both application entries, input and rendering paths, local asset loadin
 ## V0.6.2 · movement and textiles
 
 Reviewed both site entry points and CSP, game and study input, rendering and loading code, offline preparation, build dependencies, asset fetcher and Pages workflow. No new runtime requests, executable downloads, dynamic HTML, storage, CI permissions or dependencies. Textile maps are generated offline with Blender's bundled NumPy. The GLB regression checks cover embedded images, buffers and material factors. A fresh temporary dependency resolution with install scripts disabled and npm audit --audit-level=high found zero known vulnerabilities. Binary parsing, rebuilds without a committed lockfile and the deploy action referenced by major version remain risks.
+
+## V0.6.3 · local equipment range
+
+Reviewed the three Vite entry points, CSP and DOM handling, asset loaders, npm scripts, build and Pages workflow. The new page uses fixed local asset URLs, no persistent storage or remote downloads, and retains the existing restrictive CSP. Tests verify that the supplied model embeds its images and buffers and includes the expected rig. No new dependencies or CI permissions. Temporary lock resolution with install scripts disabled and npm audit --audit-level=high returned zero vulnerabilities. Binary asset parsing, the unlocked dependency graph, the version-tagged deploy action and large browser bundles remain risks.

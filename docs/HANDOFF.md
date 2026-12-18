@@ -177,3 +177,9 @@ User feedback on V0.6.1 concerned mechanical movement, textures and the soldier 
 Local checks passed 44 tests including stops at 36 different phases, a full circuit and grip stability. A new material check guards against loss of base colour factors on GLB export. TypeScript, Vite and temporary-lock audit passed with the existing Vite chunk size warning. The gait is still procedural and assumes a flat route. Fingers remain fixed. User visual acceptance and testing on MacBook Air M3 remain outstanding.
 
 Chromium at 1060 × 680 verified the yard, walking toggle, weapon view and return to the V0.5.15 page. A separate capture with controlled simulation time sampled the side pose at 0.974 s and the zoomed view after stopping. SwiftShader under concurrent browser load took 7.9–10.3 s to reach controls with 164–174 MB JS heap. Inspection samples counted 94–102 active meshes, 3.26–3.73 million active indices and 2.62–10.32 s frame deltas. This software setup cannot assess real-time smoothness.
+
+## V0.6.3 · separate range.html
+
+Local inspection page for DanlyVostok's supplied GLB. Press 1, 2, 3 or 0 for pistol, carbine, rifle or the original idle. All three poses use both arms, with wrist targets sampled at 33 times per weapon in tests. The pose test measures wrist position only. Fingers still follow the original clip. No combat, walking or reloads here. Earlier experimental changes to the old scout were left out of this commit.
+
+Local checks passed 46 tests, TypeScript, production build and audit. Chromium with SwiftShader at 940 × 660 showed controls after 5.57 s with about 97 MB JS heap. Checked switching, reset, credits and HUD visibility. See RANGE.md for captures. This is not an M3 benchmark. No public deployment requested for this version.

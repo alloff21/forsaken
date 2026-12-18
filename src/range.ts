@@ -1,0 +1,94 @@
+import {ArcRotateCamera,Color3,DirectionalLight,DynamicTexture,Engine,ImageProcessingConfiguration,MeshBuilder,Scene,SceneLoader,StandardMaterial,TransformNode,Vector3 as V} from '@babylonjs/core';
+import '@babylonjs/loaders/glTF';
+import {surface} from './materials';
+import {daylight,skyDome} from './daylight';
+import {rangePose} from './rangePose';
+import {rangeWeapon} from './rangeWeapons';
+import './study.css';
+
+const canvas=document.querySelector('canvas')!,load=document.querySelector<HTMLElement>('#load')!;
+async function range(){
+ const engine=new Engine(canvas,true);
+ const scene=new Scene(engine);scene.useRightHandedSystem=true;
+ const camera=new ArcRotateCamera('Inspection',1,1.42,3,V.Up(),scene);
+ camera.minZ=.02;camera.fov=.76;camera.lowerRadiusLimit=.87;camera.upperRadiusLimit=4.5;
+ camera.lowerBetaLimit=.49;camera.upperBetaLimit=1.77;camera.panningSensibility=0;
+ camera.wheelDeltaPercentage=.09;camera.pinchDeltaPercentage=.006;
+ camera.attachControl(canvas,true);
+ const reset=()=>{
+  camera.alpha=1.92;camera.beta=1.45;camera.radius=Math.min(4.45,Math.max(3.24,1.85/engine.getAspectRatio(camera)));
+ };
+ reset();
+ const shadows=daylight(scene);
+ const sun=shadows.getLight() as DirectionalLight;
+ sun.position.set(-3,5,6);sun.direction=sun.position.negate().normalize();
+ sun.shadowFrustumSize=6;sun.shadowMaxZ=20;shadows.normalBias=.004;
+ scene.environmentIntensity=.83;
+ const fill=new DirectionalLight('Softbox',new V(-.65,-.28,-.63),scene);fill.intensity=1.42;
+ scene.imageProcessingConfiguration.toneMappingEnabled=true;
+ scene.imageProcessingConfiguration.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;
+ skyDome(scene);
+ const floor=MeshBuilder.CreateGround('Concrete',{width:14,height:14},scene);
+ floor.receiveShadows=true;floor.material=surface(scene,'slab',Color3.White());
+ const wall=surface(scene,'concrete',Color3.White()),steel=surface(scene,'steel',Color3.White());
+ for(const m of [floor.material,wall,steel]){
+  for(const t of m.getActiveTextures())if('uScale' in t&&'vScale' in t)t.uScale=t.vScale=m===floor.material?5:1.4;
+ }
+ const paint=new StandardMaterial('Ochre',scene);paint.diffuseColor=new Color3(.9,.46,.086);
+ for(let i=0;i<4;i++){
+  const side=new TransformNode('Bay',scene);side.rotation.y=i*Math.PI/2;
+  for(let n=-1;n<=1;n++){
+   const panel=MeshBuilder.CreateBox('Panel',{width:3.98,height:4,depth:.22},scene);
+   panel.position.set(4*n,2,-5.1);panel.parent=side;panel.material=wall;
+   const pillar=MeshBuilder.CreateBox('Post',{width:.2,height:4.3,depth:.3},scene);
+   pillar.position.set(4*n+2,2.15,-4.93);pillar.parent=side;pillar.material=steel;
+  }
+  const stripe=MeshBuilder.CreateBox('Safety line',{width:12,height:.085,depth:.02},scene);
+  stripe.position.set(0,.72,-4.98);stripe.parent=side;stripe.material=paint;
+  const number=MeshBuilder.CreatePlane('Sector',{size:1.55},scene);
+  number.position.set(-1,2.1,-4.96);number.rotation.y=Math.PI;number.parent=side;
+  const stencil=new StandardMaterial('Stencil',scene),tex=new DynamicTexture('Mark',256,scene,false);
+  tex.uScale=-1;tex.hasAlpha=true;tex.drawText('0'+(i+1),null,182,'bold 172px sans-serif','#ded9bc','transparent');
+  stencil.diffuseTexture=tex;stencil.useAlphaFromDiffuseTexture=true;number.material=stencil;
+ }
+ const ring=MeshBuilder.CreateTorus('Stand',{diameter:1.82,thickness:.018,tessellation:96},scene);
+ ring.material=paint;
+ const base=import.meta.env.BASE_URL;
+ const [model,rifle]=await Promise.all(['range/soldier.glb','study/walnut.glb'].map(file=>SceneLoader.ImportMeshAsync('',base,file,scene)));
+ const mount=new TransformNode('Handgrips',scene);
+ const wood=rifle.meshes[0];wood.rotationQuaternion=null;wood.rotation.y=-Math.PI/2;wood.position.set(0,.04,.33);
+ const weapons=[rangeWeapon(scene,false),rangeWeapon(scene,true),wood];
+ for(const gun of weapons)gun.parent=mount;
+ for(const mesh of [...model.meshes,...mount.getChildMeshes()]){
+  if(mesh.getTotalVertices()){mesh.receiveShadows=true;shadows.addShadowCaster(mesh,false);}
+ }
+ const idle=model.animationGroups[0];idle.start(true);idle.goToFrame(0);
+ const pose=rangePose(model.transformNodes,mount);
+ const buttons=Array.from(document.querySelectorAll<HTMLButtonElement>('nav button'));
+ let current=1;
+ function select(i:number){
+  current=i;weapons.forEach((w,n)=>w.setEnabled(n===i));
+  buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(i===n)));
+ }
+ buttons.forEach((b,i)=>b.onclick=()=>select(i));select(current);
+ const dialog=document.querySelector('dialog')!;
+ document.querySelector('#info')!.addEventListener('click',()=>dialog.showModal());
+ document.querySelector('#close')!.addEventListener('click',()=>dialog.close());
+ document.querySelector('#reset')!.addEventListener('click',reset);
+ window.addEventListener('keydown',e=>{
+  if(dialog.open||e.repeat||e.altKey||e.metaKey||e.ctrlKey)return;
+  const i=['Digit1','Digit2','Digit3','Digit0'].indexOf(e.code);
+  if(i>=0)select(i);
+  if(e.code==='KeyH')document.body.classList.toggle('clean');
+ });
+ window.addEventListener('resize',()=>engine.resize());
+ scene.onBeforeRenderObservable.add(()=>{
+  pose(current);
+  const close=Math.min(1,Math.max(0,(2.88-camera.radius)/1.4));
+  camera.target.set(0,.95+.36*close,current===3?0:.245*close);
+ });
+ await scene.whenReadyAsync();
+ load.hidden=true;document.querySelector('footer')!.hidden=false;
+ engine.runRenderLoop(()=>scene.render());
+}
+range().catch(error=>{console.error(error);load.textContent='Не удалось загрузить бойца. Обновите страницу.'});

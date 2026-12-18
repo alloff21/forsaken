@@ -84,3 +84,8 @@ The same credited sources and licences apply. The rebuilt scout.glb replaces the
 ## V0.6.2 · field clothing
 
 The scout retains the credited CC BY 3.0 base. Original additions include a contoured helmet cover and rim, side rails, belt hardware, pouch webbing and trouser folds. Blender runs scripts/study/textiles.py during preparation to generate the field print, canvas and tangent-space weave normal map from a fixed seed. The three 512 × 512 maps are embedded in scout.glb. No new third-party assets or runtime hosts.
+
+## V0.6.3 · separate equipment range
+
+- [Soldier Full Tactical Gear](https://sketchfab.com/3d-models/soldier-full-tactical-gear-850593a8c7114c188395ba1849a66eb9) by [DanlyVostok](https://sketchfab.com/1799danly), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The user-provided 1K GLB is stored unchanged in public/range/soldier.glb, SHA-256 f00982db81b70687f89803fa1427f4caf99c324d64b6a0992ebf769ab054e71c. The range adjusts arm poses at runtime and adds equipment. Attribution is included in the page and public/range/LICENSE.txt.
+- Original procedural sidearm and carbine. The range reuses the Poly Haven CC0 Bolt Action Rifle 7.62 and existing local PBR textures and environment.
