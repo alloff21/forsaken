@@ -1,6 +1,6 @@
 # FORSAKEN
 Browser-based industrial FPS in development, currently single-player training prototype V0.5.15.
-- [Сравнение команд V0.6.5](docs/RANGE.md) · локальная страница `/range.html`
+- [Команды и пять моделей оружия V0.6.6](docs/RANGE.md) · локальная страница `/range.html`
 - [Полигон V0.6.2](https://alloff21.github.io/forsaken/study.html) · [Управление и модели](docs/STUDY.md)
 - [V0.5.15 · управление, скриншоты и проверки](docs/V0.5.15.md)
 - [Play](https://alloff21.github.io/forsaken/)

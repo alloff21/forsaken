@@ -91,3 +91,16 @@ The scout retains the credited CC BY 3.0 base. Original additions include a cont
 - Original procedural sidearm and carbine. The range reuses the Poly Haven CC0 Bolt Action Rifle 7.62 and existing local PBR textures and environment.
 
 V0.6.5 uses two instances of the same unchanged DanlyVostok soldier. The light variant hides selected helmet and pouch meshes and tints existing PBR materials. The skinned cap, procedural twill texture and sleeve markings are original FORSAKEN additions in src/rangeTeams.ts.
+
+## V0.6.6 · Range weapon models
+
+All four new assets are CC0 1.0. The original sources are linked in public/range/LICENSE.txt. Blender 4.3.2 was used offline with script auto-execution disabled. Static, triangulated GLBs contain their own texture maps. Each weapon uses one mesh and one material. Origin is the right-hand grip, barrel points along positive Z, units are metres.
+
+| File | Source | Conversion |
+|---|---|---|
+| service.glb | [Poly Haven Service Pistol](https://polyhaven.com/a/service_pistol) | 1K glTF, variant A with magazine, removed spare objects |
+| m4.glb | [M4A1 Assault Rifle](https://opengameart.org/content/m4a1-assault-rifle), 3DModelsCC0 via nisu | Combined FBX parts, assigned supplied color, normal, metal and roughness maps |
+| akm.glb | [AKM](https://opengameart.org/content/akm), LonesomeDucky | Packed Blender materials reduced to 1K, scaled by 0.94 for the shoulder pose |
+| pump.glb | [Lightning Pump Action Rifle](https://opengameart.org/content/lightning-pump-action-rifle), LonesomeDucky | Static mesh from the GLB, 1K maps, omitted rig and helper |
+
+The existing Poly Haven rifle in public/study/walnut.glb is reused directly.

@@ -31,3 +31,4 @@ a{color:#ffbf69}
 @media(min-width:1010px){#teams{top:25px}}
 @media(min-width:621px) and (max-width:1009px){body:has(#teams) header span{display:none}#teams{top:25px;left:44%}}
 @media(min-width:621px) and (max-width:840px){body:has(#teams) header{display:none}#teams{left:15px;transform:none}}
+@media(max-width:650px){#arsenal{display:grid;grid-template-columns:repeat(3,1fr);width:min(95vw,420px)}#arsenal button{padding:8px 2px}body:has(#arsenal) #help{display:none}}

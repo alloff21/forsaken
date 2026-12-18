@@ -8,3 +8,17 @@ The supplied 1K GLB is unchanged. FORSAKEN adds runtime posing and equipment.
 Bolt Action Rifle 7.62 by Poly Haven, CC0
 https://polyhaven.com/a/bolt_action_rifle_7_62
 https://polyhaven.com/license
+
+Service Pistol by Poly Haven, CC0
+https://polyhaven.com/a/service_pistol
+https://polyhaven.com/license
+
+M4A1 Assault Rifle by 3DModelsCC0, shared by nisu, CC0
+https://opengameart.org/content/m4a1-assault-rifle
+
+AKM and Lightning Pump Action Rifle by LonesomeDucky, CC0
+https://opengameart.org/content/akm
+https://opengameart.org/content/lightning-pump-action-rifle
+
+https://creativecommons.org/publicdomain/zero/1.0/
+FORSAKEN uses static conversions aligned to the hand and embedded PBR textures.

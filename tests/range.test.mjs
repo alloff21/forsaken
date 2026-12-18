@@ -1,3 +1,4 @@
+import {arsenal,unarmed} from '../src/rangeWeapons.ts';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -64,7 +65,7 @@ test('wrists, finger direction and support contacts hold throughout the idle cli
   sample(0);
   const pose=rangePose(nodes,mount);
   const hands=['R','L'].map(s=>nodes.find(n=>n.name.includes('_'+s+'_Hand_')));
-  for(let id=0;id<3;id++){
+  for(let id=0;id<unarmed;id++){
    let max=[0,0];
    for(const time of timeline){
     sample(time);
@@ -83,7 +84,7 @@ test('wrists, finger direction and support contacts hold throughout the idle cli
      assert.ok(middle.z>.22&&middle.z<.34&&middle.y<.036);
      assert.ok(thumb.y>middle.y+.055&&thumb.x>0&&middle.x<0);
      const shoulder=local('R_Upperarm');
-     const butt=new V(0,id===1?.027:-.035,id===1?-.259:-.254);
+     const butt=new V(0,[0,.04,-.035,.035,-.045][id],[0,-.247,-.254,-.285,-.278][id]);
      assert.ok(V.Distance(shoulder,butt)<.14);
     }
     hands.forEach((h,i)=>max[i]=Math.max(max[i],V.Distance(h.computeWorldMatrix(true).getTranslation(),targets[i])));
@@ -107,4 +108,24 @@ test('range loadout matches separate helmet, belt, pouches and head joint in the
  const offset=20+length+8+(doc.bufferViews[joints.bufferView].byteOffset??0)+(joints.byteOffset??0);
  const joint=data.readUInt16LE(offset);
  assert.match(doc.nodes[doc.skins[0].joints[joint]].name,/^CC_Base_Head_/);
+});
+
+test('each range shortcut selects a distinct local weapon with embedded materials',()=>{
+ assert.ok(arsenal.length>=5);
+ assert.equal(new Set(arsenal.map(w=>w.file)).size,arsenal.length);
+ for(const [i,{key,file}] of arsenal.entries()){
+  assert.equal(key,String(i+1));
+  const bytes=readFileSync(new URL('../public/'+file,import.meta.url));
+  assert.equal(bytes.toString('ascii',0,4),'glTF');
+  assert.equal(bytes.readUInt32LE(8),bytes.length);
+  const gltf=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
+  for(const part of [...gltf.buffers,...gltf.images])assert.equal(part.uri,undefined);
+  if(file.startsWith('range/')){
+   const mat=gltf.materials[0];
+   assert.ok(mat.normalTexture&&mat.pbrMetallicRoughness.baseColorTexture&&mat.pbrMetallicRoughness.metallicRoughnessTexture);
+   assert.equal(gltf.meshes.length,1);
+   assert.equal(gltf.skins,undefined);
+   assert.equal(gltf.animations,undefined);
+  }
+ }
 });

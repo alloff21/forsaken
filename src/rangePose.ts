@@ -1,3 +1,4 @@
+import {arsenal,unarmed} from './rangeWeapons.ts';
 import {Quaternion as Q,Space,Vector3 as V,type TransformNode} from '@babylonjs/core';
 import {joint} from './stride.ts';
 
@@ -25,8 +26,9 @@ export function rangePose(nodes:TransformNode[],mount:TransformNode){
   node,neutral:node.rotationQuaternion!.clone()
  }));
  return (id:number)=>{
-  if(id===3)return;
-  const pistol=id===0,wood=id===2;
+  if(id===unarmed)return;
+  const weapon=arsenal[id];
+  const pistol=weapon.grip==='pistol',wood=weapon.grip==='stock';
   for(const {node,neutral} of gaze){
    const rotation=node.rotationQuaternion!;
    Q.SlerpToRef(neutral,rotation,pistol?.18:.09,rotation);
@@ -52,8 +54,7 @@ export function rangePose(nodes:TransformNode[],mount:TransformNode){
    const support=i===1&&!pistol;
    let target:V;
    if(i===0)target=wood?new V(-.036,-.012,-.084):new V(-.041,-.011,-.086);
-   else if(pistol)target=new V(.062,-.031,-.052);
-   else target=wood?new V(.074,.045,.254):new V(.074,.073,.219);
+   else target=V.FromArray(weapon.support);
    const a=pos(upper),b=pos(lower),c=pos(hand);
    const end=V.TransformCoordinates(target,matrix);
    targets.push(end);

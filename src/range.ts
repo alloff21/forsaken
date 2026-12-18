@@ -4,7 +4,7 @@ import '@babylonjs/loaders/glTF';
 import {surface} from './materials';
 import {daylight,skyDome} from './daylight';
 import {rangePose} from './rangePose';
-import {rangeWeapon} from './rangeWeapons';
+import {arsenal,unarmed} from './rangeWeapons';
 import './study.css';
 
 const canvas=document.querySelector('canvas')!,load=document.querySelector<HTMLElement>('#load')!;
@@ -71,7 +71,7 @@ async function range(){
   stencil.diffuseTexture=tex;stencil.useAlphaFromDiffuseTexture=true;number.material=stencil;
  }
  const base=import.meta.env.BASE_URL;
- const [model,rifle]=await Promise.all(['range/soldier.glb','study/walnut.glb'].map(file=>SceneLoader.LoadAssetContainerAsync(base,file,scene)));
+ const [model,...models]=await Promise.all(['range/soldier.glb',...arsenal.map(w=>w.file)].map(file=>SceneLoader.LoadAssetContainerAsync(base,file,scene)));
  const spacing=.66;
  const fighters=[-spacing,spacing].map((x,i)=>{
   const stand=new TransformNode('Team '+i,scene);stand.position.x=x;
@@ -81,10 +81,14 @@ async function range(){
   for(const root of actor.rootNodes)root.parent=stand;
   equipTeam(stand.getChildMeshes(),i===1);
   const mount=new TransformNode('Handgrips',scene);mount.parent=stand;
-  const wood=rifle.instantiateModelsToScene(name=>name,false,{doNotInstantiate:true}).rootNodes[0] as TransformNode;
-  wood.rotationQuaternion=null;wood.rotation.y=-Math.PI/2;wood.position.set(0,.012,.366);
-  const weapons=[rangeWeapon(scene,false),rangeWeapon(scene,true),wood];
-  for(const gun of weapons)gun.parent=mount;
+  const weapons=models.map((asset,index)=>{
+   const gun=asset.instantiateModelsToScene(name=>name,false,{doNotInstantiate:true}).rootNodes[0] as TransformNode;
+   gun.parent=mount;
+   if(arsenal[index].file==='study/walnut.glb'){
+    gun.rotationQuaternion=null;gun.rotation.y=-Math.PI/2;gun.position.set(0,.012,.366);
+   }
+   return gun;
+  });
   for(const mesh of stand.getChildMeshes()){
    // Bind-pose bounds can miss the animated sleeves and cap at close range.
    if(mesh.skeleton)mesh.alwaysSelectAsActiveMesh=true;
@@ -94,7 +98,14 @@ async function range(){
   const pose=rangePose(stand.getChildTransformNodes(),mount);
   return {stand,weapons,pose};
  });
- const buttons=Array.from(document.querySelectorAll<HTMLButtonElement>('nav button'));
+ const menu=document.querySelector('nav')!;
+ const choices=[...arsenal,{key:'0',label:'Без оружия'}];
+ const buttons=choices.map(({key,label})=>{
+  const button=document.createElement('button');
+  button.textContent=key+'  '+label;
+  menu.append(button);
+  return button;
+ });
  let current=1;
  function select(i:number){
   current=i;
@@ -109,7 +120,7 @@ async function range(){
  document.querySelector('#reset')!.addEventListener('click',reset);
  window.addEventListener('keydown',e=>{
   if(dialog.open||e.repeat||e.altKey||e.metaKey||e.ctrlKey)return;
-  const i=['Digit1','Digit2','Digit3','Digit0'].indexOf(e.code);
+  const i=choices.findIndex(({key})=>e.code==='Digit'+key);
   if(i>=0)select(i);
   if(e.code==='KeyT')showTeam((focus+1)%3);
   if(e.code==='KeyG')inspect();
@@ -122,8 +133,8 @@ async function range(){
    pose(current);
   });
   const close=Math.min(1,Math.max(0,(2.88-camera.radius)/1.4));
-  const height=current===3?1.13:current===0?1.48:1.41;
-  camera.target.set(focus?fighters[focus-1].stand.position.x:0,.95+(height-.95)*close,current===3?0:(current===0?.39:.301)*close);
+  const height=current===unarmed?1.13:current===0?1.48:1.41;
+  camera.target.set(focus?fighters[focus-1].stand.position.x:0,.95+(height-.95)*close,current===unarmed?0:(current===0?.39:.301)*close);
  });
  await scene.whenReadyAsync();
  load.hidden=true;document.querySelector('footer')!.hidden=false;
