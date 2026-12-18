@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self' blob:">
+<link rel="icon" href="./mark.svg"><title>FORSAKEN · Полигон V0.6.0</title></head>
+<body><canvas id="yard" aria-label="Полигон завода"></canvas>
+<header><strong>FORSAKEN</strong><span>ПОЛИГОН &nbsp; / &nbsp; V0.6.0</span></header>
+<aside><output id="meter"></output><button id="info" aria-label="Управление и авторы">?</button></aside>
+<div id="load" role="status">Подготовка полигона…</div>
+<footer hidden><p id="help"></p>
+<nav><button data-view="0">1 &nbsp; Двор</button><button data-view="1">2 &nbsp; Боец</button><button data-view="2">3 &nbsp; Оружие</button><button id="motion">▶ Шаг</button></nav></footer>
+<dialog><h2>Полигон 01</h2><p>WASD — перемещение по двору. Удерживайте кнопку мыши и ведите курсор для осмотра. В режимах 2 и 3 перетаскивайте для вращения, колесо меняет масштаб. H скрывает интерфейс. Пробел включает и выключает движение бойца.</p>
+<p>Модель бойца адаптирована из <a href="https://opengameart.org/content/elite-soldier-model">Equipped Soldier, hackcraft.de</a> на основе <a href="https://opengameart.org/content/policeblend">Police, LeeZH</a> по <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Изменены поза, сетка и материалы, добавлены скелет и анимация.</p>
+<p>Модель рук — <a href="https://opengameart.org/content/fps-arms-rigged-only">para</a>. Винтовка, фасад, трубы и материалы — <a href="https://polyhaven.com/">Poly Haven</a>. CC0.</p>
+<a href="./">Открыть основную игру</a><button id="close">Закрыть</button></dialog>
+<script type="module" src="/src/study.ts"></script></body></html>

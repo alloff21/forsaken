@@ -1,0 +1,21 @@
+CC-BY 3.0 and any higher version - Equipped soldier model by hackcraft.de
+
+Thanks to LeeZH lee@leezh.net for the special police model this model is based on:
+http://opengameart.org/content/policeblend [CC-BY 3.0]
+
+Enhanced with textures, knife, pockets and backpack CC-BY hackcraft.de
+
+[CC-BY 3.0] Creative Commons Attribution 3.0
+http://creativecommons.org/licenses/by/3.0/
+
+
+FORSAKEN scout.glb uses this model under CC BY 3.0.
+Source https://opengameart.org/content/elite-soldier-model
+Changes include reposing, subdivision, materials, clothing, gear, new rig and animation.
+
+support.glb uses FPS arms (rigged only) by para, based on MakeHuman (CC0).
+https://opengameart.org/content/fps-arms-rigged-only
+works.glb and walnut.glb use Poly Haven assets (CC0).
+https://polyhaven.com/a/modular_factory_facade
+https://polyhaven.com/a/modular_industrial_pipes_01
+https://polyhaven.com/a/bolt_action_rifle_7_62

@@ -1,0 +1,21 @@
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+for(const id of ['scout','support','walnut','works']){
+ test('self-contained GLB · '+id,()=>{
+  const b=readFileSync(new URL('../public/study/'+id+'.glb',import.meta.url));
+  assert.equal(b.toString('ascii',0,4),'glTF');
+  assert.equal(b.readUInt32LE(4),2);
+  assert.equal(b.readUInt32LE(8),b.length);
+  assert.equal(b.toString('ascii',16,20),'JSON');
+  const doc=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
+  for(const item of [...doc.buffers,...(doc.images??[])])assert.equal(item.uri,undefined);
+  assert.ok(doc.meshes.length&&doc.materials.length);
+  if(id==='scout'){
+   assert.ok(doc.skins[0].joints.length>=7);
+   assert.ok(doc.animations[0].channels.length);
+  }
+  if(id==='walnut'||id==='works')assert.ok(doc.materials.some(m=>m.normalTexture&&m.pbrMetallicRoughness.metallicRoughnessTexture));
+ });
+}

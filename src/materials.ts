@@ -1,5 +1,5 @@
 import {Scene,PBRMaterial,Color3,Texture,DynamicTexture} from '@babylonjs/core';
-type Surface='slab'|'timber'|'concrete'|'brick'|'steel'|'rust'|'paint'|'sheet'|'pipe'|'rail';
+type Surface='asphalt'|'slab'|'timber'|'concrete'|'brick'|'steel'|'rust'|'paint'|'sheet'|'pipe'|'rail';
 export function surface(scene:Scene,name:Surface,_base:Color3){
  const mat=new PBRMaterial(name,scene);
  const load=(kind:string,gamma:boolean)=>{
