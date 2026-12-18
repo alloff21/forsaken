@@ -76,3 +76,7 @@ The articulated figures, joint profiles, fabric atlases, carried props, first-pe
 - [FPS arms (rigged only)](https://opengameart.org/content/fps-arms-rigged-only), **para**, based on MakeHuman, CC0. The hands in support.glb are adapted from FPS ARMS RIG 1.blend. Reposed and smoothed with glove material. The static study mesh omits the IK rig and source texture.
 - [Bolt Action Rifle 7.62](https://polyhaven.com/a/bolt_action_rifle_7_62), [Modular Factory Facade](https://polyhaven.com/a/modular_factory_facade) and [Modular Industrial Pipes 01](https://polyhaven.com/a/modular_industrial_pipes_01), **Poly Haven**, [CC0](https://polyhaven.com/license). The 1K glTF packages were verified against the Poly Haven API and converted to walnut.glb and works.glb. The latter combines selected pieces into a new three-storey facade. The asphalt, concrete, metal, environment lighting, crate, grass and bushes reuse CC0 assets from the existing build.
 - [Preparation instructions and source checksums](STUDY.md). None of the private user references are included.
+
+## V0.6.1 · movement study
+
+The same credited sources and licences apply. The rebuilt scout.glb replaces the baked walk with a 14-joint rig, fitted sleeves, shaped boots and tread. The revised support.glb separates forearms from the shared gloves and adds fitted cuffs. The runtime uses one glove pose in both views. No additional downloads or source models are required.

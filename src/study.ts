@@ -5,6 +5,7 @@ import '@babylonjs/loaders/glTF';
 import {daylight,skyDome} from './daylight';
 import {surface} from './materials';
 import {industrialProps} from './industrialProps';
+import {studyActor} from './studyActor';
 import {verges} from './studyGround';
 import './study.css';
 
@@ -140,24 +141,25 @@ async function study(){
  fade.addColorStop(0,'rgba(0,0,0,.86)');fade.addColorStop(1,'rgba(0,0,0,0)');
  g.fillStyle=fade;g.fillRect(0,0,128,128);ao.update();ao.hasAlpha=true;
  const shade=new StandardMaterial('Contact',scene);shade.diffuseTexture=ao;shade.useAlphaFromDiffuseTexture=true;shade.disableLighting=true;
+ const contacts:TransformNode[]=[];
  for(const x of [-.14,.14]){
   const foot=MeshBuilder.CreateGround('Contact',{width:.56,height:.77},scene);foot.parent=man;
-  foot.position.set(x,.004,.07);foot.material=shade;
+  foot.position.set(x,.004,.07);foot.material=shade;contacts.push(foot);
  }
- const walk=agent.animationGroups[0];walk.stop();walk.reset();cast(man);
- const carried=gun.meshes[0].clone('Carry',man)!;
- carried.rotationQuaternion=null;carried.rotation.set(.04,-.085,.062);carried.position.set(.21,1.132,.291);cast(carried);
+ cast(man);
+ const carried=gun.meshes[0].clone('Carry',null)!;
+ const gloves=arms.meshes[0].clone('Hands',carried)!;
+ for(const m of gloves.getChildMeshes())if(m.name.includes('Forearms'))m.dispose();
+ const actor=studyActor(man,carried,contacts);
+ cast(carried);
  const rig=new TransformNode('First person',scene);rig.parent=camera;
  gun.meshes[0].parent=arms.meshes[0].parent=rig;
  for(const m of rig.getChildMeshes()){m.renderingGroupId=2;m.isPickable=false;}
  const keys=new Set<string>();
  for(const m of rig.getChildMeshes())m.layerMask=0x10000000;
  scene.clearColor=new Color4(.072,.096,.109,1);
- let view=0,angle=0,pitch=0,zoom=1,walking=false,t=0;
+ let view=0,angle=0,pitch=0,zoom=1;
  function pose(){
-  man.position.z=walking?Math.sin(t*.8)*1.25:0;
-  man.position.x=-.65+(walking?1.25*(1-Math.cos(t*.8)):0);
-  man.rotation.y=walking?t*.8:.24;
   if(view===1){
    const center=man.position.add(new V(0,.92,0));
    camera.position.copyFrom(center.add(new V(Math.sin(angle),pitch,Math.cos(angle)).scale(2.8*zoom)));
@@ -175,7 +177,7 @@ async function study(){
   scene.shadowsEnabled=i!==2;
   scene.renderTargetsEnabled=i!==2;
   motion.hidden=i===2;
-  if(i===2&&walking)toggle();
+  if(i===2&&actor.stride.requested)toggle();
   rig.setEnabled(i!==1);arms.meshes[0].setEnabled(i===0);
   rig.position.set(.136,-.127,-.525);rig.rotation.set(.024,pi/2+.13,-.028);
   views.forEach((e,n)=>e.setAttribute('aria-pressed',String(n===i)));
@@ -183,9 +185,8 @@ async function study(){
   pose();
  }
  function toggle(){
-  walking=!walking;t=0;
-  if(walking)walk.start(true);else{walk.stop();walk.reset();}
-  motion.textContent=walking?'Ⅱ Стоп':'▶ Шаг';pose();
+  actor.stride.requested=!actor.stride.requested;
+  motion.textContent=actor.stride.requested?'Ⅱ Стоп':'▶ Шаг';
  }
  views.forEach((e,i)=>e.onclick=()=>setView(i));
  motion.onclick=toggle;
@@ -212,22 +213,31 @@ async function study(){
  setView(0);
  await scene.whenReadyAsync();
  load.hidden=true;footer.hidden=false;
- let stamp=0;
+ let stamp=0,phase=0,gait=0;
+ const velocity=V.Zero();
+ const blocked=(x:number,z:number)=>Math.max(Math.abs(x),Math.abs(z))>=19.3||
+  Math.hypot(man.position.x-x,man.position.z-z)<=.62||
+  solids.some(([a,b,w,h])=>Math.abs(x-a)<w+.32&&Math.abs(z-b)<h+.32);
  engine.runRenderLoop(()=>{
   const dt=Math.min(.06,engine.getDeltaTime()/1000);
-  if(walking){t+=dt;pose();}
-  if(!view){
-   const moving=keys.has('KeyW')||keys.has('KeyS')||keys.has('KeyA')||keys.has('KeyD');
-   const time=performance.now()*.001;
-   rig.position.y=-.128+.002*Math.sin(time*2.7)+(moving?.006*Math.sin(time*11):0);
-  }
-  if(!view&&keys.size){
+  if(!dialog.open&&view!==2)actor.update(dt);
+  if(view===1)pose();
+  if(view||dialog.open){velocity.setAll(0);gait=0;}
+  else{
    const d=camera.getForwardRay().direction;d.y=0;d.normalize();
-   const speed=dt*3.4,f=Number(keys.has('KeyW'))-Number(keys.has('KeyS')),r=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
-   const p=camera.position;
-   const x=p.x+(d.x*f-d.z*r)*speed,z=p.z+(d.z*f+d.x*r)*speed;
-   if(Math.max(Math.abs(x),Math.abs(z))<19.3&&Math.hypot(man.position.x-x,man.position.z-z)>.62&&
-    !solids.some(([a,b,w,h])=>Math.abs(x-a)<w+.32&&Math.abs(z-b)<h+.32))p.set(x,p.y,z);
+   const f=Number(keys.has('KeyW'))-Number(keys.has('KeyS')),r=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
+   const desired=new V(d.x*f-d.z*r,0,d.z*f+d.x*r).normalize().scale(2.15);
+   V.LerpToRef(velocity,desired,1-Math.exp(-dt*13),velocity);
+   const p=camera.position,x=p.x,z=p.z;
+   if(!blocked(x+velocity.x*dt,z))p.x+=velocity.x*dt;
+   if(!blocked(p.x,z+velocity.z*dt))p.z+=velocity.z*dt;
+   const distance=Math.hypot(p.x-x,p.z-z);
+   phase+=distance*pi/.72;
+   gait+=(Math.min(1,distance/Math.max(.001,dt*2.15))-gait)*(1-Math.exp(-dt*15));
+   const breath=Math.sin(performance.now()*.0025);
+   p.y=1.56+.018*gait*Math.sin(phase*2);
+   rig.position.set(.137+.012*gait*Math.sin(phase),-.125+.002*breath-.012*gait*Math.sin(phase*2-.5),-.55);
+   rig.rotation.set(.02+.012*gait*Math.cos(phase*2),pi/2+.143+.015*gait*Math.sin(phase),-.052+.018*gait*Math.sin(phase));
   }
   scene.render();
   if(performance.now()-stamp>900){stamp=performance.now();meter.textContent=(engine.getFps()<1?'<1':Math.round(engine.getFps()))+' FPS';}

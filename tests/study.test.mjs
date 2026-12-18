@@ -13,8 +13,9 @@ for(const id of ['scout','support','walnut','works']){
   for(const item of [...doc.buffers,...(doc.images??[])])assert.equal(item.uri,undefined);
   assert.ok(doc.meshes.length&&doc.materials.length);
   if(id==='scout'){
-   assert.ok(doc.skins[0].joints.length>=7);
-   assert.ok(doc.animations[0].channels.length);
+   assert.ok(doc.skins[0].joints.length>=14);
+   const joints=doc.skins[0].joints.map(i=>doc.nodes[i].name);
+   for(const name of ['carry','boot1','boot-1','upper1','upper-1','lower1','lower-1'])assert.ok(joints.includes(name));
   }
   if(id==='walnut'||id==='works')assert.ok(doc.materials.some(m=>m.normalTexture&&m.pbrMetallicRoughness.metallicRoughnessTexture));
  });
