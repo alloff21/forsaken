@@ -104,3 +104,7 @@ All four new assets are CC0 1.0. The original sources are linked in public/range
 | pump.glb | [Lightning Pump Action Rifle](https://opengameart.org/content/lightning-pump-action-rifle), LonesomeDucky | Static mesh from the GLB, 1K maps, omitted rig and helper |
 
 The existing Poly Haven rifle in public/study/walnut.glb is reused directly.
+
+## V0.6.7 · Glock 18
+
+[High Poly Glock-18](https://opengameart.org/content/high-poly-glock-18-no-textures) by locarem is released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Original Glock_HighPoly.obj SHA-256 is 5437aa4cbacfb9838c2ff06cabb13ccf68779ce8af4652a1672923772f35d089. FORSAKEN adds a reflex sight, light, extended magazine, UV mapping and original PBR textures. The static, single-material GLB replaces service.glb in the first slot. The equipped silhouette is intentionally larger for the range and is an artistic interpretation.

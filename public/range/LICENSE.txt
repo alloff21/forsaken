@@ -9,9 +9,9 @@ Bolt Action Rifle 7.62 by Poly Haven, CC0
 https://polyhaven.com/a/bolt_action_rifle_7_62
 https://polyhaven.com/license
 
-Service Pistol by Poly Haven, CC0
-https://polyhaven.com/a/service_pistol
-https://polyhaven.com/license
+High Poly Glock-18 by locarem, CC0
+https://opengameart.org/content/high-poly-glock-18-no-textures
+FORSAKEN added original surface textures, optics, light and magazine details.
 
 M4A1 Assault Rifle by 3DModelsCC0, shared by nisu, CC0
 https://opengameart.org/content/m4a1-assault-rifle

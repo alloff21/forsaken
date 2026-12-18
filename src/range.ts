@@ -12,11 +12,16 @@ async function range(){
  const engine=new Engine(canvas,true);
  const scene=new Scene(engine);scene.useRightHandedSystem=true;
  const camera=new ArcRotateCamera('Inspection',1,1.42,3,V.Up(),scene);
- camera.minZ=.02;camera.fov=.76;camera.lowerRadiusLimit=.87;camera.upperRadiusLimit=4.5;
+ camera.minZ=.02;camera.fov=.76;camera.lowerRadiusLimit=.58;camera.upperRadiusLimit=4.5;
  camera.lowerBetaLimit=.49;camera.upperBetaLimit=1.77;camera.panningSensibility=0;
  camera.wheelDeltaPercentage=.09;camera.pinchDeltaPercentage=.006;
  camera.attachControl(canvas,true);
- let reverse=false,focus=0;
+ let reverse=false,focus=0,inspecting=false;
+ let current=0;
+ function gripRadius(){
+  const aspect=engine.getAspectRatio(camera);
+  return arsenal[current]?.grip==='pistol'?Math.max(.68,.56/aspect):Math.max(1.17,1.05/aspect);
+ }
  const teams=Array.from(document.querySelectorAll<HTMLButtonElement>('#teams button'));
  function showTeam(i:number){
   focus=i;
@@ -28,11 +33,11 @@ async function range(){
   camera.inertialAlphaOffset=camera.inertialBetaOffset=camera.inertialRadiusOffset=0;
   camera.alpha=reverse?.32:2.72;
   camera.beta=1.48;
-  camera.radius=Math.max(1.17,1.05/engine.getAspectRatio(camera));
+  inspecting=true;camera.radius=gripRadius();
   reverse=!reverse;
  }
  const reset=()=>{
-  reverse=false;
+  inspecting=false;reverse=false;
   camera.inertialAlphaOffset=camera.inertialBetaOffset=camera.inertialRadiusOffset=0;
   camera.alpha=focus?2.32:1.83;camera.beta=1.45;
   camera.radius=Math.min(4.45,Math.max(3.72,(focus?1.85:2.58)/engine.getAspectRatio(camera)));
@@ -106,9 +111,10 @@ async function range(){
   menu.append(button);
   return button;
  });
- let current=1;
+
  function select(i:number){
   current=i;
+  if(inspecting)camera.radius=gripRadius();
   for(const {weapons} of fighters)weapons.forEach((w,n)=>w.setEnabled(n===i));
   buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(i===n)));
  }
@@ -133,8 +139,8 @@ async function range(){
    pose(current);
   });
   const close=Math.min(1,Math.max(0,(2.88-camera.radius)/1.4));
-  const height=current===unarmed?1.13:current===0?1.48:1.41;
-  camera.target.set(focus?fighters[focus-1].stand.position.x:0,.95+(height-.95)*close,current===unarmed?0:(current===0?.39:.301)*close);
+  const height=current===unarmed?1.13:current===0?1.53:1.41;
+  camera.target.set(focus?fighters[focus-1].stand.position.x:0,.95+(height-.95)*close,current===unarmed?0:(current===0?.53:.301)*close);
  });
  await scene.whenReadyAsync();
  load.hidden=true;document.querySelector('footer')!.hidden=false;
