@@ -2,14 +2,21 @@
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self' blob:">
-<link rel="icon" href="./mark.svg"><title>FORSAKEN · Оружейный полигон V0.6.7</title></head>
-<body><canvas aria-label="Осмотр экипировки бойца"></canvas>
-<header><strong>FORSAKEN</strong><span>ПОЛИГОН 02 ／ V0.6.7</span></header>
+<link rel="icon" href="./mark.svg"><title>FORSAKEN · Оружейный полигон V0.6.9</title></head>
+<body id="range"><canvas aria-label="Осмотр экипировки бойца"></canvas>
+<header><strong>FORSAKEN</strong><span>ПОЛИГОН 02 ／ V0.6.9</span></header>
 <aside><button id="grip" title="Крупный план с другой стороны (G)">Хват</button><button id="reset">Общий вид</button><button id="info" aria-label="Об авторах">?</button></aside>
 <div id="load" role="status">Подготовка экипировки…</div>
-<footer hidden><div id="teams"><button>Обе команды</button><button>A · Спецназ</button><button>B · Наёмники</button></div><p id="help">Вращение — мышь · Масштаб — колесо · G — хват · H — скрыть меню</p>
+<footer hidden><div id="teams"><button>Обе команды</button><button>A · Спецназ</button><button>B · Наёмники</button></div>
+<div id="drills">
+<select id="kit" aria-label="Экипировка"><option>Штурмовик</option><option>Снайпер</option><option>Пулемётчик</option><option>Разведчик</option></select>
+<button title="X">Стойка</button><button title="W">Шаг</button><button title="S">Бег</button><button title="C">Присед</button>
+<button title="A">Прицел</button><button title="F">Выстрел</button><button title="R">Зарядить</button><button title="K">Падение</button>
+<output aria-label="Боезапас"></output></div>
 <nav id="arsenal" aria-label="Выбор оружия"></nav></footer>
 <dialog><h2>Оружейный полигон</h2>
+<p>X — стойка, W — шаг, S — бег, C — присед. A — прицел, F — выстрел, R — перезарядка, K — падение и возврат. H скрывает меню. Вращайте камеру мышью и меняйте масштаб колесом.</p>
+<p>Команды выполняют одинаковое упражнение. Экипировку и оружие можно выбирать независимо. Это показ анимаций без противников и подсчёта попаданий.</p>
 <p>Клавиша T переключает команды и совместный осмотр. Кнопка «Хват» или клавиша G показывает руки крупным планом, повторное нажатие меняет сторону. Переключение доступно по клавишам 1–5. Клавиша 0 убирает оружие.</p>
 <p><a href="https://sketchfab.com/models/850593a8c7114c188395ba1849a66eb9">Soldier Full Tactical Gear</a> — DanlyVostok, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. В игре изменены позы, расцветка и состав снаряжения. Кепка создана для FORSAKEN.</p>
 <p>Glock 18 — locarem, доработка FORSAKEN. Винтовка 7.62 и окружение — Poly Haven. M4A1 — 3DModelsCC0, АКМ и Lightning — LonesomeDucky. Все модели оружия — CC0. <a href="./range/LICENSE.txt">Источники</a>.</p>

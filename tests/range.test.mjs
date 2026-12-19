@@ -1,3 +1,4 @@
+import {Drill,bodyMotion,footstep,position} from '../src/rangeMotion.ts';
 import {arsenal,unarmed} from '../src/rangeWeapons.ts';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
@@ -92,6 +93,35 @@ test('wrists, finger direction and support contacts hold throughout the idle cli
    console.log({id,max});
    assert.ok(Math.max(...max)<.001);
   }
+  const laneRoot=new TransformNode('lane',scene);
+  for(const node of [...nodes,mount])if(!node.parent)node.parent=laneRoot;
+  for(const lane of [-.66,.66]){
+   laneRoot.position.x=lane;
+   sample(0);
+   const d=new Drill(),body=bodyMotion(nodes,lane);
+   const bone=name=>nodes.find(n=>n.name.startsWith('CC_Base_'+name+'_'));
+   d.travel=1;
+   for(const run of [0,1]){
+    d.run=run;
+    let error=0;
+    for(let j=0;j<160;j++){
+     sample(timeline[j]);
+     d.cycle=j/160;
+     body.solve(d);
+     for(const side of [-1,1]){
+      const f=footstep(d.cycle+(lane>0?.42:0),run,lane,side);
+      const ankle=position(bone(side>0?'L_Foot':'R_Foot'));
+      if(f.lift===0)error=Math.max(error,V.Distance(ankle,new V(lane+f.x,.13,f.z)));
+     }
+    }
+    assert.ok(error<.015,'plant error '+error+' on lane '+lane+' run '+run);
+   }
+   d.knockDown();d.step(2);sample(0);body.solve(d);
+   for(const name of ['Hip','Head','L_Hand','R_Hand','L_Foot','R_Foot']){
+    const v=position(bone(name));
+    assert.ok(v.y>0&&v.y<.32&&Math.abs(v.x-lane)<.62,name+' on floor in its own lane');
+   }
+  }
  }finally{engine.dispose();}
 });
 
@@ -123,7 +153,8 @@ test('each range shortcut selects a distinct local weapon with embedded material
   if(file.startsWith('range/')){
    const mat=gltf.materials[0];
    assert.ok(mat.normalTexture&&mat.pbrMetallicRoughness.baseColorTexture&&mat.pbrMetallicRoughness.metallicRoughnessTexture);
-   assert.equal(gltf.meshes.length,1);
+   assert.equal(gltf.meshes.length,2);
+   assert.ok(gltf.nodes.some(n=>n.name==='SlidePart'));
    assert.equal(gltf.skins,undefined);
    assert.equal(gltf.animations,undefined);
   }

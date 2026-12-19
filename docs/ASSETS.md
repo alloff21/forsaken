@@ -108,3 +108,7 @@ The existing Poly Haven rifle in public/study/walnut.glb is reused directly.
 ## V0.6.7 · Glock 18
 
 [High Poly Glock-18](https://opengameart.org/content/high-poly-glock-18-no-textures) by locarem is released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Original Glock_HighPoly.obj SHA-256 is 5437aa4cbacfb9838c2ff06cabb13ccf68779ce8af4652a1672923772f35d089. FORSAKEN adds a reflex sight, light, extended magazine, UV mapping and original PBR textures. The static, single-material GLB replaces service.glb in the first slot. The equipped silhouette is intentionally larger for the range and is an artistic interpretation.
+
+## V0.6.9 · Range movements
+
+The existing CC0 Glock, M4A1, AKM and Lightning GLBs now split the magazine or sliding fore-end into a second node called SlidePart. Both meshes reuse the original UVs, vertex buffers and materials. The Poly Haven rifle uses its original bolt nodes. The patrol pack uses a resized rear pouch from DanlyVostok's credited soldier mesh with new spine weights. The original soldier GLB is unchanged. No new third-party assets.

@@ -92,9 +92,8 @@ export function equipTeam(meshes:AbstractMesh[],light:boolean){
   fieldCap(find('Mark_HeadMasked'));
   for(const m of meshes){
    const name=m.material?.name;
-   // Remove the headset cable with the helmet. Keep the belt and glasses.
-   if(name==='Mark_Helmet1'||
-      (name==='Mark_Pouches_1'&&[854,802,484,608,2064,1982,991].includes(m.getTotalVertices())))m.setEnabled(false);
+   // The cap replaces both the headset and its cable.
+   if(name==='Mark_Helmet1')m.setEnabled(false);
   }
   for(const [name,color] of Object.entries({
    Mark_Kitel_1:[3.9,2.63,1.47],Mark_Pants_1:[3.6,2.4,1.32],Mark_Plate_1:[2.1,1.49,.92],
@@ -104,4 +103,30 @@ export function equipTeam(meshes:AbstractMesh[],light:boolean){
   }
  }
  new SleeveTape(jacket.material as PBRMaterial,light);
+ // Reuse the authored rear utility bag and its UVs on a higher spine anchor.
+ const bags=meshes.filter(m=>m.material?.name==='Mark_Pouches_1');
+ const source=bags.find(m=>m.getTotalVertices()===854) as Mesh;
+ const pack=source.clone('Patrol pack',source.parent,true);
+ pack.makeGeometryUnique();
+ const points=pack.getVerticesData('position')!;
+ const indices=pack.getVerticesData('matricesIndices')!;
+ for(let j=0;j<points.length;j+=3){
+  points[j]=(points[j]+1110)*1.87;
+  points[j+1]=(points[j+1]-9730)*1.68+12900;
+  points[j+2]=(points[j+2]+2100)*1.46-2570;
+ }
+ indices.fill(36);
+ pack.setVerticesData('position',points);
+ pack.setVerticesData('matricesIndices',indices);
+ const kits=[
+  light?[854,802,484,608,2064,1982,991]:[],
+  [802,484,608,2064,1982],
+  [],
+  [854,802,484,608,1982,991,...(light?[2064]:[])]
+ ];
+ return (kit:number)=>{
+  pack.setEnabled(kit===2||kit===1&&!light);
+  for(const bag of bags)bag.setEnabled(!kits[kit].includes(bag.getTotalVertices()));
+ };
+
 }

@@ -1,16 +1,10 @@
+import {align,position as pos,mechanism,smooth,type Drill} from './rangeMotion.ts';
 import {arsenal,unarmed} from './rangeWeapons.ts';
 import {Quaternion as Q,Space,Vector3 as V,type TransformNode} from '@babylonjs/core';
 import {joint} from './stride.ts';
 
 // Calibrated in weapon space. +Z follows the barrel, +X points to the left glove.
 const fingers=['Index','Mid','Ring','Pinky','Thumb'];
-const pos=(n:TransformNode)=>n.computeWorldMatrix(true).getTranslation();
-function align(node:TransformNode,from:V,to:V){
- const q=Q.FromUnitVectorsToRef(from.normalize(),to.normalize(),Q.Identity());
- const axis=new V(q.x,q.y,q.z);
- if(axis.lengthSquared()>1e-12)node.rotate(axis.normalize(),2*Math.acos(Math.min(1,q.w)),Space.WORLD);
-}
-
 export function rangePose(nodes:TransformNode[],mount:TransformNode){
  const find=(id:string)=>nodes.find(n=>n.name.startsWith('CC_Base_'+id+'_'))!;
  const arms=['R','L'].map(side=>{
@@ -25,8 +19,10 @@ export function rangePose(nodes:TransformNode[],mount:TransformNode){
  const gaze=[neck,find('NeckTwist02'),find('Head')].map(node=>({
   node,neutral:node.rotationQuaternion!.clone()
  }));
- return (id:number)=>{
+ return (id:number,d?:Drill)=>{
   if(id===unarmed)return;
+  const aim=d?.aim??0,kick=d?.kick??0,load=d?.reloading??0;
+  const bob=d?Math.sin(d.cycle*4*Math.PI)*d.travel:0;
   const weapon=arsenal[id];
   const pistol=weapon.grip==='pistol',wood=weapon.grip==='stock';
   for(const {node,neutral} of gaze){
@@ -47,6 +43,10 @@ export function rangePose(nodes:TransformNode[],mount:TransformNode){
   else mount.position.set(-.082,1.433,.256);
   mount.position.addInPlace(pos(spine).subtract(reference));
   mount.rotation.set(pistol?.015:.038,pistol?.05:.24,0);
+  mount.position.addInPlaceFromFloats(.039*aim+.038*load,(.047-.018*Number(!pistol))*aim+.022*kick-.136*load+.012*bob,
+   -.032*aim-.071*kick-.087*load);
+  mount.rotation.addInPlaceFromFloats(-.05*aim-.23*kick-.33*load+.036*bob,-.12*aim+.34*load,-.52*load+.025*kick);
+  neck.rotate(V.Right(),.026*aim-(d?.low??0)*.07,Space.WORLD);
   const matrix=mount.computeWorldMatrix(true);
   const axis=(x:number,y:number,z:number)=>V.TransformNormal(new V(x,y,z),matrix).normalize();
   const targets:V[]=[];
@@ -55,6 +55,18 @@ export function rangePose(nodes:TransformNode[],mount:TransformNode){
    let target:V;
    if(i===0)target=wood?new V(-.036,-.012,-.084):new V(-.041,-.011,-.086);
    else target=V.FromArray(weapon.support);
+   if(d&&i===1){
+    const offset=mechanism(d);
+    if(id===4)target.addInPlace(offset);
+    if(d.reload){
+     const t=d.reload;
+     const grip=smooth(t/.21)*smooth((1-t)/.2);
+     const belt=smooth(t/.25)*smooth((.57-t)/.25);
+     const goal=wood?new V(.076,.035-.23*belt,.115-.17*belt):new V(.062,pistol?-.053:-.02,pistol?-.024:.127);
+     if(!wood)goal.addInPlace(offset);
+     target=V.Lerp(target,goal,grip);
+    }
+   }
    const a=pos(upper),b=pos(lower),c=pos(hand);
    const end=V.TransformCoordinates(target,matrix);
    targets.push(end);
@@ -83,7 +95,7 @@ export function rangePose(nodes:TransformNode[],mount:TransformNode){
      first=axis(-.95,-.05,.32);second=axis(-1,.02,-.24);
      if(j===4){first=axis(-.24,.72,1);second=axis(-.12,.03,1);}
     }else if(j===0){
-     first=axis(-.04,.28,1);second=axis(.07,.06,1);
+     first=axis(-.04,.28-.24*kick,1);second=axis(.07+.9*kick,.06,1);
     }else if(j===4){
      first=axis(.86,.73,.28);second=axis(.86,.08,.75);
      if(wood){first=axis(.9,.59,.25);second=axis(.78,-.14,.7);}
