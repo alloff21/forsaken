@@ -4,15 +4,22 @@ import {factoryGrid,navigate} from './navigation';
 import {Ray,Vector3,Color3,DynamicTexture,MeshBuilder,Scene,ShadowGenerator,StandardMaterial,TransformNode} from '@babylonjs/core';
 import {createTraffic,type SessionConfig} from './session';
 
+export interface Figure {
+ root:TransformNode;
+ reset(team:string):void;
+ follow(position:Vector3,yaw:number,low:number,lean:number,grounded:boolean):void;
+ collapse(dt:number):void;
+ update(bot:Traffic['bots'][number],dt?:number):void;
+}
 type Traffic=ReturnType<typeof createTraffic>;
-export function createPatrol(scene:Scene,shadows:ShadowGenerator){
+export function createPatrol(scene:Scene,shadows:ShadowGenerator,custom?:(index:number,team:string)=>Figure){
  function fabric(name:string,color:string){
   const m=new StandardMaterial(name,scene);
   m.diffuseColor=Color3.FromHexString(color);
   m.specularColor=new Color3(.07,.07,.07);
   return m;
  }
- const tailor=uniforms(scene,shadows);
+ const tailor=custom?null:uniforms(scene,shadows);
  // Custom road shader does not sample the dynamic shadow map.
  const falloff=new DynamicTexture('boot contact',64,scene,false);
  const ctx=falloff.getContext();
@@ -31,7 +38,7 @@ export function createPatrol(scene:Scene,shadows:ShadowGenerator){
    pivot.parent=parent;pivot.position.set(x,y,z);
    return pivot;
   }
-  const suit=tailor(index);
+  const suit=tailor!(index);
   const trunk=joint(root,0,.91);
   const neck=suit.torso(trunk);
   trunk.scaling.x=[1,.94,1.08,.97,1.04][index%5];
@@ -118,7 +125,7 @@ export function createPatrol(scene:Scene,shadows:ShadowGenerator){
   };
  }
  // Index zero is the first-person model, hidden while alive.
- const actors:ReturnType<typeof figure>[]=[];
+ const actors:Figure[]=[];
  let grid:ReturnType<typeof factoryGrid>|undefined;
  // Some interior collision boxes are created after their glTF assets load.
  scene.onNewMeshAddedObservable.add(mesh=>{
@@ -128,8 +135,14 @@ export function createPatrol(scene:Scene,shadows:ShadowGenerator){
   }
  });
  function start(config:SessionConfig|null){
-  if(config&&!actors.length)for(let i=0;i<10;i++)actors.push(figure(i));
+
   const traffic=config?createTraffic(config):null;
+  if(traffic)for(const [i,p] of traffic.players.entries()){
+   if(custom){
+    actors[i]?.root.setEnabled(false);
+    actors[i]=custom(i,p.team);
+   }else actors[i]??=figure(i);
+  }
   for(const [i,actor] of actors.entries()){
    actor.root.setEnabled(!!traffic?.players[i]);
    if(!traffic?.players[i])continue;

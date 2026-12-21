@@ -90,6 +90,14 @@ export function navigate(traffic:Traffic,config:SessionConfig,grid:Grid){
   if(index===1||index===6)route.push({x:-62,z:49});
   if(index===2||index===7)route.push({x:-81,z:-132});
   if(config.seed&&slot>2&&style===2)route.splice(1,0,{x:pose.x+((config.seed%9)-4)*4,z:pose.z*.4});
+  if(config.perimeter){
+   const side=Math.sign(pose.x),flank=Math.sign(pose.z);
+   const approach=config.mode==='royale'?{x:0,z:0}:
+    slot===1||slot===2?halls[flank<0?(side<0?0:1):(side<0?3:2)]:
+    {x:-side*14,z:(slot===3?-1:slot===4?1:0)*4};
+   route.splice(0,route.length,approach,{x:0,z:0},
+    {x:-pose.x,z:pose.z},halls[first],{x:pose.x,z:pose.z});
+  }
   return {style,hop:0,leapAfter:0,serial:-1,route,goal:0,smooth:0,scan:index*.035,replan:0,stuck:0,detour:0,points:[] as Point[],
    memory:null as Point|null,forget:0,seen:-1,react:0};
  });
@@ -177,7 +185,7 @@ export function navigate(traffic:Traffic,config:SessionConfig,grid:Grid){
      if(grid.clear(p,mind.points[i])){mind.points.splice(0,i);break;}
     }
    }
-   const running=(!!goal||!!mind.memory)&&distance(p,dest)>10;
+   const running=(!!goal||!!mind.memory||!!config.perimeter&&distance(p,dest)>45)&&distance(p,dest)>10;
    const q=mind.points[0],step=Math.min(distance(p,q),dt*bot.speed*(running?2.45:1.65));
    let yaw=Math.atan2(q.x-p.x,q.z-p.z);
    let x=p.x+Math.sin(yaw)*step,z=p.z+Math.cos(yaw)*step;

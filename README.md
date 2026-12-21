@@ -1,5 +1,6 @@
 # FORSAKEN
 Browser-based industrial FPS in development, currently single-player training prototype V0.5.15.
+- [V0.7.0 beta · завод](https://alloff21.github.io/forsaken/beta.html) · [Изменения и проверка](docs/BETA.md)
 - [Полигон V0.6.9a](https://alloff21.github.io/forsaken/range.html) · [Экипировка, движения и управление](docs/RANGE.md)
 - [Полигон V0.6.2](https://alloff21.github.io/forsaken/study.html) · [Управление и модели](docs/STUDY.md)
 - [V0.5.15 · управление, скриншоты и проверки](docs/V0.5.15.md)

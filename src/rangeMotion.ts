@@ -110,7 +110,7 @@ function chain(top:TransformNode,mid:TransformNode,end:TransformNode,target:V,po
  align(mid,position(end).subtract(pivot),target.subtract(pivot));
 }
 
-export function bodyMotion(nodes:TransformNode[],lane:number){
+export function bodyMotion(nodes:TransformNode[],lane:number,travelDirection?:V){
  const bone=(name:string)=>nodes.find(n=>n.name.startsWith('CC_Base_'+name+'_'))!;
  const hip=bone('Hip'),waist=bone('Waist'),head=bone('Head');
  const limbs=['R_','L_'].map((s,i)=>{
@@ -153,6 +153,13 @@ export function bodyMotion(nodes:TransformNode[],lane:number){
   head.rotate(V.Up(),(lane>0?-.38:.32)*tip,Space.WORLD);
   for(const {side,thigh,calf,foot,rest,upper,lower,hand} of limbs){
    const f=footstep(d.cycle+(lane>0?.42:0),run,lane,side);
+   if(travelDirection){
+    // Straight stride in the direction of motion, independent of aim yaw.
+    const along=f.delta*radius;
+    f.x=side*.12+travelDirection.x*along;
+    f.z=travelDirection.z*along;
+    f.delta=0;
+   }
    const curl=smooth((fall-.18)/.67);
    const ankle=new V(mix(side*(.167+.04*low),f.x,travel),mix(.13,f.y,travel),mix(-.05,f.z,travel));
    ankle.x+=mix(origin,lane,travel);

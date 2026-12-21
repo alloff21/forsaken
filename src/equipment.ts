@@ -14,13 +14,17 @@ export const kits=names.map((name,i)=>{
 });
 export class Inventory{
  index=0;
- cells=kits.map(k=>k.capacity);
+ cells:number[];
+ readonly catalog:typeof kits;
+ constructor(catalog=kits){
+  this.catalog=catalog;this.cells=catalog.map(k=>k.capacity);
+ }
  wait=0;
  loading=0;
- get kit(){return kits[this.index];}
+ get kit(){return this.catalog[this.index];}
  get left(){return this.cells[this.index];}
  select(i:number){
-  if(!Number.isInteger(i)||i<0||i>=kits.length||i===this.index)return;
+  if(!Number.isInteger(i)||i<0||i>=this.catalog.length||i===this.index)return;
   this.index=i;this.loading=0;this.wait=.32;
  }
  reload(){

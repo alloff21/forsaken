@@ -116,3 +116,7 @@ The existing CC0 Glock, M4A1, AKM and Lightning GLBs now split the magazine or s
 ## V0.6.9a · Shoulder contact
 
 No new assets. The four pad centres in src/rangeWeapons.ts are measured in metres in the existing weapon mount frame, including the study rifle's placement transform. The range still uses the original GLBs and animation.
+
+## V0.7.0 β · Factory
+
+The beta reuses the range soldier, team gear, five guns and local factory textures. Credits and model licenses are linked from beta.html via public/range/LICENSE.txt. First-person sleeves use a subset of the existing jacket triangles. The audio is generated locally with Web Audio. No new external assets.

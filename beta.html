@@ -1,0 +1,61 @@
+<!doctype html><html data-beta lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self' blob:"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/mark.svg"><title>FORSAKEN • V0.7.0 β</title></head><body>
+<canvas id="world"></canvas>
+<div id="scope" hidden></div>
+<div id="hud" hidden><span id="fps"></span><span id="status"></span><span id="match"></span></div>
+<div id="damage" hidden></div>
+<div id="vitals" hidden></div>
+<div id="notice" hidden></div>
+<div id="cross" hidden>+</div>
+<div id="victory" hidden>Победа<small id="returnTime"></small></div>
+<div id="timer" hidden></div>
+<div id="ready" hidden>Подготовка<strong id="count"></strong></div>
+<div id="loadout" hidden></div>
+<div id="supply" hidden>F · Аптечка +40 HP</div><div id="message" hidden></div>
+<section id="overlay" hidden>
+ <h2 id="heading"></h2><canvas width="700" height="700" id="plan" hidden></canvas>
+ <div id="items"></div><p id="hint"></p>
+</section>
+<section id="menu">
+ <div class="panel">
+  <header>ЗАВОД &nbsp; / &nbsp; 01 · БЕТА <span>V0.7.0 β</span></header>
+  <h1>FORSAKEN</h1>
+  <button id="resume" hidden>Продолжить</button>
+  <section id="results" hidden>
+   <h2 id="outcome"></h2>
+   <p id="score"></p>
+   <p id="summary"></p>
+   <dl><div><dt>Время</dt><dd id="duration"></dd></div><div><dt>Пройдено</dt><dd id="distance"></dd></div></dl>
+   <p id="series"></p><pre id="stats"></pre>
+   <button id="next">Следующий раунд</button>
+   <button id="repeat" >Повторить матч</button>
+   <button id="back">В меню</button>
+  </section>
+  <fieldset id="setup">
+   <legend>Новая сессия</legend>
+   <label>Режим<select id="mode">
+    <option value="team">Команды</option><option value="royale">Каждый за себя</option><option value="explore">Исследование</option>
+   </select></label>
+   <label id="sideRow">Сторона<select id="side"><option value="ct">CT · Спецназ</option><option value="t">T · Наёмники</option></select></label>
+   <label id="levelRow">Сложность<select id="level"></select></label>
+   <details id="rules"><summary>Правила матча</summary>
+    <label>Боты<select id="bots"></select></label>
+    <label>Раунд<select id="seconds"><option value="60">1 мин</option><option value="180">3 мин</option><option selected value="300">5 мин</option><option value="600">10 мин</option></select></label>
+    <label>Раундов<select id="rounds"><option>1</option><option>3</option><option>5</option></select></label>
+    <label id="swapRow">Менять стороны каждый раунд<input id="swap" type="checkbox" checked></label>
+   </details>
+   <p id="description"  aria-live="polite"></p>
+   <button id="start" disabled>Начать тренировку</button>
+  </fieldset>
+  <details><summary>Управление и команды</summary>
+   <label>Голосовые ответы<input id="radio" type="checkbox" checked></label>
+   <p>ЛКМ · выстрел   /   ПКМ · приближение<br>R · перезарядка   /   B · экипировка   /   1–5 · выбор<br>Ctrl · присесть   /   C · сменить стойку<br>Q и E · наклоны   /   F · аптечка<br>Tab · участники   /   M · карта и метка<br>V · удерживайте для команды отряду<br>V + ← → · адресат, V + 5 · отмена<br>G после выбытия · свободная камера<br>Пробел / Ctrl · выше / ниже</p>
+  </details>
+  <details><summary>Графика</summary>
+   <label>Качество<select id="quality"><option value="1.25">Apple Silicon</option><option value="1.6">Низкая</option><option value="1">Высокая</option></select></label>
+   <label>Тени на грунте<input id="ground-shadows" type="checkbox" checked></label>
+  </details>
+  <p id="error" role="alert"></p>
+  <footer>ЛКМ · выстрел &nbsp; WASD · движение &nbsp; Shift · бег &nbsp; Пробел · прыжок &nbsp; Esc · пауза<br><a href="./">Игра V0.5.15</a> · <a href="./range/LICENSE.txt">Модели · DanlyVostok, Poly Haven, locarem и другие</a></footer>
+ </div>
+</section>
+<script type="module" src="/src/main.ts"></script></body></html>

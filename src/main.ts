@@ -1,3 +1,4 @@
+import {betaWeapons} from './betaWeapons';
 import {controls} from './interface';
 import {viewmodel} from './viewmodel';
 import {createArena} from './arena';
@@ -44,7 +45,10 @@ function applyQuality(){
  if(shadowMap)shadowMap.refreshRate=scale===1?1:scale===1.6?3:2;
 }
 quality.addEventListener('change',applyQuality);applyQuality();
-const patrol=createPatrol(scene,shadows);
+const beta=document.documentElement.hasAttribute('data-beta');
+const version=beta?'V0.7.0 β':'V0.5.15';
+let models:Awaited<ReturnType<typeof import('./beta').loadBeta>>|undefined;
+const patrol=createPatrol(scene,shadows,beta?(i,team)=>models!.create(i,team):undefined);
 const mode=document.querySelector<HTMLSelectElement>('#mode')!;
 const side=document.querySelector<HTMLSelectElement>('#side')!;
 const level=document.querySelector<HTMLSelectElement>('#level')!;
@@ -57,8 +61,19 @@ level.value='normal';
 let current:SessionConfig|null=null;
 let traffic:ReturnType<typeof patrol.start>=null;
 let round:Round|null=null;
-const ui=controls(scene),hands=viewmodel(scene,camera);
-const arena=createArena(scene,camera,hands.pulse);
+const ui=controls(scene,beta?betaWeapons:undefined),hands=viewmodel(scene,camera);
+const arena=createArena(scene,camera,id=>{
+ if(!models)hands.pulse(id);
+ models?.view.pulse();
+},beta?i=>models!.fire(i):undefined);
+if(beta){
+ error.textContent='Загрузка бойцов и оружия…';
+ import('./beta').then(m=>m.loadBeta(scene,camera,shadows)).then(result=>{
+  models=result;start.disabled=false;error.textContent='';
+ }).catch(e=>{
+  console.error(e);error.textContent='Не удалось загрузить бойцов и оружие. Обновите страницу.';
+ });
+}
 let low=0,lean=0,toggled=false;
 function view(){
  camera.position.copyFrom(body.position).y+=.78-low*.44;
@@ -139,7 +154,7 @@ function describe(){
  const n=Number(bots.value)+1;
  document.querySelector('#description')!.textContent=explore?'Свободная прогулка по заводу без ботов.':
   (team?n/2+' × '+n/2:'Каждый за себя · '+n+' участников')+'   /   '+rounds.value+' × '+clock(Number(seconds.value))+
-  '. Побеждает '+(team?'последняя команда':'последний участник')+', по таймеру — лидер среди выживших.';
+  (beta&&team?'. Старт с разных сторон завода. ':'. ')+'Побеждает '+(team?'последняя команда':'последний участник')+', по таймеру — лидер среди выживших.';
 }
 function choices(){
  const n=Number(bots.value)||9;
@@ -153,14 +168,14 @@ function lockFailed(){
  error.textContent='Не удалось захватить мышь. Нажмите кнопку ещё раз.';
 }
 function enter(){
- hands.audioStart();
+ (models??hands).audioStart();
  error.textContent='';
  canvas.requestPointerLock()?.catch(lockFailed);
 }
 start.onclick=()=>{
  continuing=false;
  pending=mode.value==='explore'?null:{
-  mode:mode.value==='team'?'team':'royale',side:side.value==='ct'?'ct':'t',
+  perimeter:beta,mode:mode.value==='team'?'team':'royale',side:side.value==='ct'?'ct':'t',
   bots:Number(bots.value),rounds:Number(rounds.value),seconds:Number(seconds.value),swap:document.querySelector<HTMLInputElement>('#swap')!.checked,
   difficulty:level.value as SessionConfig['difficulty']
  };
@@ -181,6 +196,7 @@ document.addEventListener('pointerlockchange',()=>{
   results.hidden=true;setup.hidden=false;
   traffic=patrol.start(current);
   const inv=ui.reset(current,traffic);
+  if(beta)inv.index=1;
   toggled=false;low=lean=0;body.ellipsoid.y=.85;body.ellipsoidOffset.y=0;
   game=current&&traffic?arena.start(current,traffic,inv):null;
   const point=current?spawn(current):{x:-5,z:12,yaw:Math.atan2(-11,8)};
@@ -194,7 +210,7 @@ document.addEventListener('pointerlockchange',()=>{
  }
  if(active)round?.resume(performance.now());
  else{
-  arena.hide();ui.hide();hands.hide();
+  arena.hide();ui.hide();(models?.view??hands).hide();
   round?.pause(performance.now());
   ready.hidden=timer.hidden=true;
   if(round?.phase==='finished'){
@@ -305,7 +321,7 @@ function step(dt:number){
 }
 const fps=document.querySelector<HTMLElement>('#fps')!;
 const frameSamples:number[]=[];
-let previousFrame=performance.now(),lastMeter=0;
+let previousFrame=performance.now(),lastMeter=0,lastMenuFrame=0;
 engine.runRenderLoop(()=>{
  const now=performance.now();
  const frameTime=(now-previousFrame)/1000;
@@ -327,9 +343,9 @@ engine.runRenderLoop(()=>{
   if(round&&traffic&&game){
    const alive=traffic.players[0].hp>0;
    patrol.update(traffic,body.position,camera.rotation.y,dt,low,lean,grounded);
-   if(alive&&ui.preview>=0)hands.preview(ui.preview,now);
-   else if(alive&&!ui.busy)hands.update(ui.inv,Math.min(.05,dt),ui.zoom,['KeyW','KeyS','KeyA','KeyD'].some(k=>keys.has(k)));
-   else hands.hide();
+   if(alive&&ui.preview>=0)(models?.view??hands).preview(ui.preview,now);
+   else if(alive&&!ui.busy)(models?.view??hands).update(ui.inv,Math.min(.05,dt),ui.zoom,['KeyW','KeyS','KeyA','KeyD'].some(k=>keys.has(k)));
+   else (models?.view??hands).hide();
    if(round.phase==='playing'&&game.update(dt,body.position,!ui.busy&&(held||clicked),low,free))round.finish();
    if(free)camera.position.copyFrom(flight);
    clicked=false;
@@ -350,7 +366,9 @@ engine.runRenderLoop(()=>{
  }else accumulator=0;
  if(traffic&&(active||round?.phase==='finished'))patrol.falls(traffic,frameTime);
 
- scene.render();
+ if(!beta||models&&(active||victoryStart!==null||now-lastMenuFrame>600)){
+  scene.render();lastMenuFrame=now;
+ }
  if(active&&frameTime>0&&frameSamples.length<512)frameSamples.push(frameTime*1000);
  if(!active)frameSamples.length=0;
  if(now-lastMeter>=1000&&frameSamples.length){
@@ -359,6 +377,6 @@ engine.runRenderLoop(()=>{
   fps.textContent=Math.round(engine.getFps())+' FPS · p95 '+p95.toFixed(1)+' мс';
   lastMeter=now;frameSamples.length=0;
  }
- status.textContent=active?'V0.5.15 · '+(low>.5?'Присед':keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):'V0.5.15';
+ status.textContent=active?version+' · '+(low>.5?'Присед':keys.has('ShiftLeft')||keys.has('ShiftRight')?'Бег':'Ходьба'):version;
 });
 window.addEventListener('resize',()=>engine.resize());

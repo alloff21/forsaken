@@ -1,11 +1,12 @@
 import {MeshBuilder,StandardMaterial,Color3,type Scene,type Vector3} from '@babylonjs/core';
-import {Inventory,kits} from './equipment';
+import {Inventory,kits as classic} from './equipment';
 import {orders,radial,type Point} from './orders';
 import {callsigns,type createTraffic,type SessionConfig} from './session';
 type Traffic=ReturnType<typeof createTraffic>;
 const byId=(id:string)=>document.getElementById(id)!;
 const stations=[[3,-44],[-3,44],[5,4],[-44,45],[52,48],[-48,-48],[50,-50]];
-export function controls(scene:Scene){
+export function controls(scene:Scene,kits=classic){
+ const slots=Math.min(6,kits.length);
  const panel=byId('overlay'),heading=byId('heading'),hint=byId('hint'),items=byId('items');
  const map=byId('plan') as HTMLCanvasElement;
  const ctx=map.getContext('2d')!;
@@ -28,7 +29,7 @@ export function controls(scene:Scene){
   void radio.play().catch(()=>{ /* The order is also shown in the HUD. */ });
  }
  let mode='',group=0,cursor=0,dx=0,dz=0,marked=false,zoom=false,health=true;
- let config:SessionConfig|null=null,traffic:Traffic|null=null,inv=new Inventory();
+ let config:SessionConfig|null=null,traffic:Traffic|null=null,inv=new Inventory(kits);
  let remaining=0,station=-1,used=new Set<number>(),lastMap=0;
  const boxes:ReturnType<typeof MeshBuilder.CreateBox>[]=[];
  const white=new StandardMaterial('aid sign',scene),green=new StandardMaterial('first aid',scene);
@@ -46,7 +47,7 @@ export function controls(scene:Scene){
  function close(){mode='';panel.hidden=true;zoom=false;}
  function hide(){radio.pause();close();supply.hidden=info.hidden=message.hidden=true;remaining=0;}
  function reset(c:SessionConfig|null,t:Traffic|null){
-  recipient=serial=0;health=!!t;config=c;traffic=t;inv=new Inventory();group=cursor=0;marked=false;station=-1;used.clear();hide();
+  recipient=serial=0;health=!!t;config=c;traffic=t;inv=new Inventory(kits);group=cursor=0;marked=false;station=-1;used.clear();hide();
   boxes.forEach(b=>b.setEnabled(!!t));
   return inv;
  }
@@ -58,8 +59,8 @@ export function controls(scene:Scene){
  function draw(){
   items.replaceChildren();items.className=mode;map.hidden=mode!=='map';panel.hidden=false;
   if(mode==='bag'){
-   heading.textContent='Экипировка   /   '+['Янтарь','Лёд','Спектр'][group];
-   hint.textContent='← → серия   ·   ↑ ↓ выбор   ·   1–6 или Enter взять   ·   B закрыть';
+   heading.textContent=kits.length===5?'Оружие':'Экипировка   /   '+['Янтарь','Лёд','Спектр'][group];
+   hint.textContent=kits.length===5?'↑ ↓ выбор · 1–5 или Enter взять · B закрыть':'← → серия   ·   ↑ ↓ выбор   ·   1–6 или Enter взять   ·   B закрыть';
    kits.slice(6*group,6*group+6).forEach((kit,i)=>{
     row((i+1)+'   '+kit.name+'   ·   '+kit.capacity+' ед.   ·   '+kit.range+' м   ·   '+kit.charge.toFixed(1)+' с',i===cursor);
    });
@@ -125,13 +126,13 @@ export function controls(scene:Scene){
   }
   if(mode==='order'&&digit>=0&&digit<5){order(digit,body);return;}
   if(mode==='bag'){
-   if(code==='ArrowLeft'||code==='ArrowRight')group=(group+(code==='ArrowLeft'?2:1))%3;
-   if(code==='ArrowUp'||code==='ArrowDown')cursor=(cursor+(code==='ArrowUp'?5:1))%6;
-   if(code==='Enter'||(digit>=0&&digit<6)){select(group*6+(digit>=0?digit:cursor));return;}
+   if(kits.length>6&&(code==='ArrowLeft'||code==='ArrowRight'))group=(group+(code==='ArrowLeft'?2:1))%3;
+   if(code==='ArrowUp'||code==='ArrowDown')cursor=(cursor+(code==='ArrowUp'?-1:1)+slots)%slots;
+   if(code==='Enter'||(digit>=0&&digit<slots)){select(group*6+(digit>=0?digit:cursor));return;}
    draw();return;
   }
   if(mode)return;
-  if(digit>=0&&digit<6)select(inv.kit.group*6+digit);
+  if(digit>=0&&digit<slots)select(inv.kit.group*6+digit);
   if(code==='KeyR')inv.reload();
   if(code==='KeyF'&&station>=0&&!used.has(station)){
    const me=traffic.players[0];

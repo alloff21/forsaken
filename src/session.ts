@@ -1,7 +1,7 @@
 import type {Order} from './orders';
 export type Mode = 'team' | 'royale';
 export type Difficulty = 'beginner'|'easy'|'normal'|'hard'|'expert';
-export interface SessionConfig { mode: Mode; difficulty: Difficulty; side: 'ct'|'t'; bots?:number; seconds?:number; rounds?:number; swap?:boolean; seed?:number; }
+export interface SessionConfig { perimeter?:boolean; mode: Mode; difficulty: Difficulty; side: 'ct'|'t'; bots?:number; seconds?:number; rounds?:number; swap?:boolean; seed?:number; }
 export interface Participant { id: string; human: boolean; team: string; hp:number; score:number; shots:number; hits:number; damage:number; }
 export const callsigns=['Вы','Иней','Ястреб','Норд','Рысь','Филин','Гром','Искра','Кедр','Вихрь'];
 export function size(config:SessionConfig){
@@ -17,7 +17,22 @@ export const levels = {
 };
 const speeds:Record<Difficulty,number>={beginner:1.15,easy:1.4,normal:1.65,hard:1.9,expert:2.15};
 
+// The east and west approaches are separated by the factory halls.
+// Solo starts alternate between far ends before filling in the perimeter.
+export function deployment(config:SessionConfig,index:number){
+ if(config.mode==='royale'){
+  const [x,z]=[[-150,-46],[150,46],[40,-148],[-40,110],[-145,88],[145,-106],
+   [-43,-148],[80,108],[-150,18],[150,-25]][index];
+  return {x,z,yaw:Math.atan2(-x,-z)};
+ }
+ const half=size(config)/2,slot=index%half;
+ const west=(index<half)===(config.side==='ct');
+ const flank=(config.seed??0)%2?1:-1;
+ return {x:(west?-1:1)*(slot?146-2*(slot%2):159),
+  z:flank*46+[0,-3,3,-6,6][slot],yaw:(west?1:-1)*Math.PI/2};
+}
 export function spawn(config:SessionConfig){
+ if(config.perimeter)return deployment(config,0);
  if(config.mode==='royale')return {x:0,z:0,yaw:0};
  return config.side==='ct'?{x:0,z:-45,yaw:0}:{x:0,z:45,yaw:Math.PI};
 }
@@ -56,7 +71,7 @@ function overlapsHeight(player:Position){
 export function createTraffic(config:SessionConfig){
  const players=roster(config);
  const bots=players.slice(1).map((member,i)=>({
-  member,order:null as Order|null,state:'Патруль',lift:0,landing:0,index:i+1,target:-1,speed:speeds[config.difficulty],time:0,pose:patrol(config,i+1,0),walking:true,ground:0,running:false,facing:null as number|null
+  member,order:null as Order|null,state:'Патруль',lift:0,landing:0,index:i+1,target:-1,speed:speeds[config.difficulty],time:0,pose:config.perimeter?{...deployment(config,i+1),travel:0}:patrol(config,i+1,0),walking:true,ground:0,running:false,facing:null as number|null
  }));
  function move(player:Position,delta:{x:number;z:number}){
   for(const {pose,member,ground} of bots){

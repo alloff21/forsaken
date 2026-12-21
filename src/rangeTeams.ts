@@ -85,7 +85,7 @@ class SleeveTape extends MaterialPluginBase{
  }
 }
 
-export function equipTeam(meshes:AbstractMesh[],light:boolean){
+export function equipTeam(meshes:AbstractMesh[],light:boolean,addTape=true){
  const find=(name:string)=>meshes.find(m=>m.material?.name===name)!;
  const jacket=find('Mark_Kitel_1') as Mesh;
  if(light){
@@ -102,7 +102,7 @@ export function equipTeam(meshes:AbstractMesh[],light:boolean){
    (find(name).material as PBRMaterial).albedoColor=Color3.FromArray(color);
   }
  }
- new SleeveTape(jacket.material as PBRMaterial,light);
+ if(addTape)new SleeveTape(jacket.material as PBRMaterial,light);
  // Reuse the authored rear utility bag and its UVs on a higher spine anchor.
  const bags=meshes.filter(m=>m.material?.name==='Mark_Pouches_1');
  const source=bags.find(m=>m.getTotalVertices()===854) as Mesh;

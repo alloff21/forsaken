@@ -6,7 +6,7 @@ type Traffic=ReturnType<typeof createTraffic>;
 const names:Record<Zone,string>={head:'Голова',chest:'Грудь',abdomen:'Живот',leg:'Нога',arm:'Рука'};
 const pace={beginner:2.6,easy:2.2,normal:1.8,hard:1.5,expert:1.2};
 
-export function createArena(scene:Scene,camera:UniversalCamera,onPulse:(i:number)=>void){
+export function createArena(scene:Scene,camera:UniversalCamera,onPulse:(i:number)=>void,botFire?:(i:number)=>boolean){
  const panel=document.getElementById('vitals')!;
  const notice=document.getElementById('notice')!;
  const damage=document.getElementById('damage')!;
@@ -53,7 +53,7 @@ export function createArena(scene:Scene,camera:UniversalCamera,onPulse:(i:number
    const pick=scene.pickWithRay(new Ray(origin,dir,range),mesh=>{
     if(mesh.checkCollisions)return true;
     const id=mesh.metadata?.actor;
-    if(!candidates[id])return false;
+    if(!candidates[id]||!mesh.isEnabled())return false;
     mesh.computeWorldMatrix(true);
     return true;
    });
@@ -66,7 +66,7 @@ export function createArena(scene:Scene,camera:UniversalCamera,onPulse:(i:number
    line.color=Color3.FromHexString(i===0?inv.kit.color:players[i].team===me.team?'#61ceff':'#ff743a');
    const from=origin.add(new Vector3(0,i?0:-.16,0));
    MeshBuilder.CreateLines(line.name,{points:[from,end],instance:line},scene);
-   line.setEnabled(true);
+   line.setEnabled(!config.perimeter);
    if(target<0)return;
    const victim=players[target];
    let zone:Zone=mesh!.metadata.zone;
@@ -112,6 +112,7 @@ export function createArena(scene:Scene,camera:UniversalCamera,onPulse:(i:number
     aim.z+=Math.cos(turns[i]*3.7-i)*variance;
     const direction=aim.normalize();
     bot.facing=Math.atan2(direction.x,direction.z);
+    if(botFire&&!botFire(i))continue;
     next[i]=time+pace[config.difficulty];
     pulse(i,origin,direction,closest+.8);
    }
