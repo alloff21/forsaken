@@ -112,3 +112,7 @@ The existing Poly Haven rifle in public/study/walnut.glb is reused directly.
 ## V0.6.9 · Range movements
 
 The existing CC0 Glock, M4A1, AKM and Lightning GLBs now split the magazine or sliding fore-end into a second node called SlidePart. Both meshes reuse the original UVs, vertex buffers and materials. The Poly Haven rifle uses its original bolt nodes. The patrol pack uses a resized rear pouch from DanlyVostok's credited soldier mesh with new spine weights. The original soldier GLB is unchanged. No new third-party assets.
+
+## V0.6.9a · Shoulder contact
+
+No new assets. The four pad centres in src/rangeWeapons.ts are measured in metres in the existing weapon mount frame, including the study rifle's placement transform. The range still uses the original GLBs and animation.

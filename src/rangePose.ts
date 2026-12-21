@@ -30,7 +30,7 @@ export function rangePose(nodes:TransformNode[],mount:TransformNode){
    Q.SlerpToRef(neutral,rotation,pistol?.18:.09,rotation);
   }
   // Distribute the reach over the torso and shoulder girdle before solving the arms.
-  const yaw=pistol?-.09:-.45;
+  const yaw=pistol?-.09:-.64;
   spine.rotate(V.Up(),yaw,Space.WORLD);
   spine.rotate(V.Right(),pistol?.10:.21,Space.WORLD);
   neck.rotate(V.Up(),-yaw+(pistol?0:.19),Space.WORLD);
@@ -38,14 +38,20 @@ export function rangePose(nodes:TransformNode[],mount:TransformNode){
   for(const [i,arm] of arms.entries()){
    arm.clavicle.rotate(V.Up(),(i?-1:1)*(pistol?.68:.37),Space.WORLD);
   }
-  if(pistol)mount.position.set(-.032,1.515,.504);
-  else if(wood)mount.position.set(-.082,1.454,.253);
-  else mount.position.set(-.082,1.433,.256);
-  mount.position.addInPlace(pos(spine).subtract(reference));
-  mount.rotation.set(pistol?.015:.038,pistol?.05:.24,0);
-  mount.position.addInPlaceFromFloats(.039*aim+.038*load,(.047-.018*Number(!pistol))*aim+.022*kick-.136*load+.012*bob,
-   -.032*aim-.071*kick-.087*load);
-  mount.rotation.addInPlaceFromFloats(-.05*aim-.23*kick-.33*load+.036*bob,-.12*aim+.34*load,-.52*load+.025*kick);
+  if(pistol){
+   mount.position.set(-.032+.039*aim+.038*load,1.515+.047*aim+.022*kick-.136*load+.012*bob,
+    .504-.032*aim-.071*kick-.087*load);
+   mount.position.addInPlace(pos(spine).subtract(reference));
+   mount.rotation.set(.015-.05*aim-.23*kick-.33*load+.036*bob,.05-.12*aim+.34*load,-.52*load+.025*kick);
+  }else{
+   // Rotate about the butt pad. Solve in world space, then convert the
+   // grip back to the stand frame before calculating both wrist targets.
+   mount.rotation.set(.038-.04*aim-.145*kick+.16*load+.021*bob,.29-.048*aim+.18*load,-.32*load+.023*kick);
+   const pad=V.FromArray(weapon.pad);
+   const pivot=pos(arms[0].upper).addInPlaceFromFloats(.054-.012*load,.067+.006*aim-.009*load,.144+.048*load);
+   const offset=V.TransformNormal(pad,mount.computeWorldMatrix(true));
+   mount.setAbsolutePosition(pivot.subtract(offset));
+  }
   neck.rotate(V.Right(),.026*aim-(d?.low??0)*.07,Space.WORLD);
   const matrix=mount.computeWorldMatrix(true);
   const axis=(x:number,y:number,z:number)=>V.TransformNormal(new V(x,y,z),matrix).normalize();
@@ -70,7 +76,7 @@ export function rangePose(nodes:TransformNode[],mount:TransformNode){
    const a=pos(upper),b=pos(lower),c=pos(hand);
    const end=V.TransformCoordinates(target,matrix);
    targets.push(end);
-   const elbow=joint(a,end,b.subtract(a),c.subtract(b),new V(i?.38:wood?-1.1:-.87,-1,-.32));
+   const elbow=joint(a,end,b.subtract(a),c.subtract(b),new V(i?.38:pistol?-.87:wood?-1.55:-1.42,-1,-.32));
    align(upper,b.subtract(a),elbow.subtract(a));
    const moved=pos(lower);
    align(lower,pos(hand).subtract(moved),end.subtract(moved));

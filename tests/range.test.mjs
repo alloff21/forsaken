@@ -17,7 +17,7 @@ test('range soldier includes the original animation, finger joints and local tex
  for(const item of [...doc.images,...doc.buffers])assert.equal(item.uri,undefined);
  assert.equal(doc.nodes.filter(n=>/_(Mid|Thumb|Ring|Pinky|Index)[123]_/.test(n.name)).length,30);
 });
-test('wrists, finger direction and support contacts hold throughout the idle clip',()=>{
+test('wrists, finger direction and support contacts hold through idle, recoil and reload',()=>{
  const engine=new NullEngine(),scene=new Scene(engine);
  scene.useRightHandedSystem=true;
  try{
@@ -85,8 +85,8 @@ test('wrists, finger direction and support contacts hold throughout the idle cli
      assert.ok(middle.z>.22&&middle.z<.34&&middle.y<.036);
      assert.ok(thumb.y>middle.y+.055&&thumb.x>0&&middle.x<0);
      const shoulder=local('R_Upperarm');
-     const butt=new V(0,[0,.04,-.035,.035,-.045][id],[0,-.247,-.254,-.285,-.278][id]);
-     assert.ok(V.Distance(shoulder,butt)<.14);
+     const butt=V.FromArray(arsenal[id].pad);
+     assert.ok(Math.abs(V.Distance(shoulder,butt)-Math.hypot(.054,.067,.144))<.001);
     }
     hands.forEach((h,i)=>max[i]=Math.max(max[i],V.Distance(h.computeWorldMatrix(true).getTranslation(),targets[i])));
    }
@@ -95,6 +95,32 @@ test('wrists, finger direction and support contacts hold throughout the idle cli
   }
   const laneRoot=new TransformNode('lane',scene);
   for(const node of [...nodes,mount])if(!node.parent)node.parent=laneRoot;
+  for(const lane of [-.66,.66]){
+   laneRoot.position.x=lane;
+   sample(0);
+   const d=new Drill(),body=bodyMotion(nodes,lane);
+   const bone=name=>nodes.find(n=>n.name.startsWith('CC_Base_'+name+'_'));
+   // Follow the actual pad on both translated stands through recoil and reload.
+   for(let id=1;id<unarmed;id++){
+    d.select(id);
+    const pad=V.FromArray(arsenal[id].pad);
+    for(let j=0;j<=40;j++){
+     sample(timeline[j]);
+     d.shot=j<=20?j*.011:10;
+     d.reload=j<=20?0:(j-20)/20;
+     d.aim=lane>0?1:0;
+     body.solve(d);
+     const targets=pose(id,d);
+     const matrix=mount.computeWorldMatrix(true);
+     const contact=V.TransformCoordinates(pad,matrix).subtract(position(bone('R_Upperarm')));
+     const rest=new V(.054,.067+.006*d.aim,.144);
+     if(!d.reloading)assert.ok(V.Distance(contact,rest)<.001,'pad shifted on recoil');
+     assert.ok(contact.z>=rest.z+.047*d.reloading-.001,'pad moved into shoulder');
+     if(j===6)assert.ok(V.TransformNormal(V.Forward(),matrix).y>0,'barrel must rise');
+     if(j<=20)hands.forEach((h,i)=>assert.ok(V.Distance(position(h),targets[i])<.001,'lost grip '+id+' '+j+' '+i));
+    }
+   }
+  }
   for(const lane of [-.66,.66]){
    laneRoot.position.x=lane;
    sample(0);
